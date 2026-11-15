@@ -290,7 +290,7 @@ const submitOrder = async () => {
       </div>
       <h2 class="text-xl font-bold text-slate-800 mb-2">ไม่มีสินค้าในตะกร้า</h2>
       <p class="text-sm text-gray-500 mb-4">คุณยังไม่ได้เลือกการ์ดหรือสินค้าใดๆ</p>
-      <router-link to="/" class="btn btn-primary btn-sm text-white font-semibold">
+      <router-link to="/" class="btn btn-primary btn-sm text-black font-semibold">
         กลับไปเลือกซื้อสินค้า
       </router-link>
     </div>
@@ -353,7 +353,7 @@ const submitOrder = async () => {
           </div>
 
           <div class="pt-4 border-t border-base-200 flex justify-end">
-            <button @click="goToStep(2)" class="btn btn-primary text-white font-bold w-full sm:w-auto px-8">
+            <button @click="goToStep(2)" class="btn btn-primary text-black font-bold w-full sm:w-auto px-8">
               ดำเนินการชำระเงิน ➔
             </button>
           </div>
@@ -442,7 +442,7 @@ const submitOrder = async () => {
             <button @click="currentStep = 1" class="btn btn-ghost btn-sm text-gray-600">
               ❮ กลับไปตะกร้า
             </button>
-            <button @click="goToStep(3)" class="btn btn-primary text-white font-bold px-6">
+            <button @click="goToStep(3)" class="btn btn-primary text-black font-bold px-6">
               ต่อไป: ชำระเงินและแนบสลิป ➔
             </button>
           </div>
@@ -604,7 +604,7 @@ const submitOrder = async () => {
                 placeholder="กรอกโค้ด เช่น VG10" 
                 class="input input-bordered input-sm flex-1 text-xs uppercase"
               />
-              <button @click="applyCoupon" class="btn btn-sm btn-primary text-white font-semibold">
+              <button @click="applyCoupon" class="btn btn-sm btn-primary text-black font-semibold">
                 ใช้
               </button>
             </div>
@@ -640,14 +640,14 @@ const submitOrder = async () => {
           <button 
             v-if="currentStep === 1" 
             @click="goToStep(2)" 
-            class="btn btn-primary w-full text-white font-bold text-sm shadow"
+            class="btn btn-primary w-full text-black font-bold text-sm shadow"
           >
             ดำเนินการชำระเงิน ➔
           </button>
           <button 
             v-else-if="currentStep === 2" 
             @click="goToStep(3)" 
-            class="btn btn-primary w-full text-white font-bold text-sm shadow"
+            class="btn btn-primary w-full text-black font-bold text-sm shadow"
           >
             ต่อไป: ชำระเงินและแนบสลิป ➔
           </button>

@@ -384,7 +384,7 @@ onUnmounted(() => {
         <button 
           v-if="authStore.isAdmin" 
           @click="goToAddProduct" 
-          class="btn btn-outline btn-primary btn-sm text-primary w-full sm:w-auto hover:text-white hover:bg-green-500 p-2"
+          class="btn-ctx-success text-xs sm:text-sm rounded-full px-4 py-2 shadow-sm w-full sm:w-auto"
         >
           + เพิ่มสินค้าใหม่
         </button>
@@ -533,13 +533,13 @@ onUnmounted(() => {
               
               <div v-if="authStore.isAdmin" class="flex gap-1 w-full sm:w-auto">
                 <button 
-                  class="btn btn-info btn-xs text-black flex-1 sm:flex-initial" 
+                  class="btn-ctx-info text-[11px] rounded-lg px-2.5 py-1 flex-1 sm:flex-initial" 
                   @click="goToEditProduct(product.id)"
                 >
                   แก้ไข
                 </button>
                 <button 
-                  class="btn btn-error btn-xs text-black flex-1 sm:flex-initial" 
+                  class="btn-ctx-danger text-[11px] rounded-lg px-2.5 py-1 flex-1 sm:flex-initial" 
                   @click="deleteProductFromHome(product.id, product.name)"
                 >
                   ลบ
@@ -548,9 +548,9 @@ onUnmounted(() => {
 
               <button 
                 v-else
-                class="btn btn-primary btn-xs sm:btn-sm text-black font-semibold w-full sm:w-auto disabled:text-slate-400 disabled:bg-slate-200" 
+                class="btn-ctx-primary text-xs sm:text-sm rounded-lg px-3 py-1.5 w-full sm:w-auto disabled:opacity-40 disabled:cursor-not-allowed" 
                 :disabled="product.stock === 0"
-                @click="cartStore.addToCart(product)"
+                @click="handleAddToCart(product)"
               >
                 {{ product.stock > 0 ? 'ใส่ตะกร้า' : 'สินค้าหมด' }}
               </button>
@@ -686,17 +686,17 @@ onUnmounted(() => {
             </div>
 
             <div class="pt-3 sm:pt-4 border-t border-base-200 flex flex-wrap justify-end gap-2">
-              <button @click="selectedProduct = null" class="btn btn-ghost btn-sm sm:btn-md text-slate-700 font-semibold">ปิดหน้าต่าง</button>
+              <button @click="selectedProduct = null" class="btn btn-ghost btn-sm sm:btn-md text-slate-700 font-semibold rounded-xl hover:bg-slate-100">ปิดหน้าต่าง</button>
 
               <template v-if="authStore.isAdmin">
                 <button 
-                  class="btn btn-info btn-sm sm:btn-md text-slate-900 font-bold shadow-sm" 
+                  class="btn-ctx-info text-xs sm:text-sm rounded-xl px-4 py-2" 
                   @click="goToEditProduct(selectedProduct.id)"
                 >
                   แก้ไขสินค้า
                 </button>
                 <button 
-                  class="btn btn-error btn-sm sm:btn-md text-white font-bold shadow-sm" 
+                  class="btn-ctx-danger text-xs sm:text-sm rounded-xl px-4 py-2" 
                   @click="deleteProductFromHome(selectedProduct.id, selectedProduct.name)"
                 >
                   ลบสินค้า
@@ -705,7 +705,7 @@ onUnmounted(() => {
 
               <button 
                 v-else
-                class="btn btn-primary btn-sm sm:btn-md text-white font-bold shadow flex-1 sm:flex-initial disabled:text-slate-400 disabled:bg-slate-200" 
+                class="btn-ctx-primary text-xs sm:text-sm rounded-xl px-5 py-2 shadow-sm flex-1 sm:flex-initial disabled:opacity-40 disabled:cursor-not-allowed" 
                 :disabled="selectedProduct.stock === 0"
                 @click="cartStore.addToCart(selectedProduct); selectedProduct = null;"
               >

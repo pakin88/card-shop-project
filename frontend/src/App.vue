@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue';
 import { useAuthStore } from './stores/auth';
 import { useCartStore } from './stores/cart';
 import { useCardGamesStore } from './stores/cardGames';
@@ -46,79 +46,208 @@ const handleLogout = () => {
   authStore.logout();
   router.push('/login');
 };
+
+// ==========================================
+// ลูกเล่น Sliding Pill / Floating Background
+// ==========================================
+const navGroupRef = ref(null);
+const hoveredNavKey = ref(null);
+const pillStyle = ref({
+  opacity: 0,
+  left: '0px',
+  width: '0px',
+  height: '0px',
+});
+
+const isPillActive = (key) => {
+  if (hoveredNavKey.value !== null) {
+    return hoveredNavKey.value === key;
+  }
+  if (key === 'all') {
+    return !route.query.category && route.path === '/';
+  }
+  if (key === 'vanguard') {
+    return isVanguardActive.value;
+  }
+  const found = cardGamesStore.otherGames?.find(g => g.name === key);
+  return found ? isGameActive(found) : false;
+};
+
+const positionPillOnElement = (el) => {
+  if (!el || !navGroupRef.value) return;
+  const containerRect = navGroupRef.value.getBoundingClientRect();
+  const elRect = el.getBoundingClientRect();
+  pillStyle.value = {
+    opacity: 1,
+    left: `${elRect.left - containerRect.left}px`,
+    top: `${elRect.top - containerRect.top}px`,
+    width: `${elRect.width}px`,
+    height: `${elRect.height}px`,
+  };
+};
+
+const onNavHover = (key, e) => {
+  hoveredNavKey.value = key;
+  positionPillOnElement(e.currentTarget);
+};
+
+const onNavLeave = () => {
+  hoveredNavKey.value = null;
+  updateActivePill();
+};
+
+const updateActivePill = () => {
+  nextTick(() => {
+    if (!navGroupRef.value) return;
+    const activeEl = navGroupRef.value.querySelector('[data-pill-active="true"]');
+    if (activeEl) {
+      positionPillOnElement(activeEl);
+    } else {
+      pillStyle.value = {
+        ...pillStyle.value,
+        opacity: 0,
+      };
+    }
+  });
+};
+
+onMounted(() => {
+  setTimeout(() => {
+    updateActivePill();
+  }, 100);
+  window.addEventListener('resize', updateActivePill);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('resize', updateActivePill);
+});
+
+watch(() => route.query.category, () => {
+  updateActivePill();
+});
+
+watch(() => route.path, () => {
+  updateActivePill();
+});
 </script>
 
 <template>
   <div data-theme="light" class="min-h-screen flex flex-col bg-base-200 text-base-content relative overflow-x-hidden">
     
-    <!-- แถบเมนูด้านข้าง (Sidebar) สำหรับมือถือ -->
-    <!-- 1. Overlay สีดำโปร่งแสง (กดเพื่อปิดเมนู) -->
+    <!-- แถบเมนูด้านข้าง (Sidebar Drawer) สำหรับมือถือ สไตล์ ToDesktop Clean Drawer -->
+    <!-- 1. Overlay สีดำโปร่งแสงพร้อม Backdrop blur -->
     <div 
       v-if="isMobileMenuOpen" 
-      class="fixed inset-0 bg-black/50 z-50 lg:hidden transition-opacity"
+      class="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 lg:hidden transition-opacity"
       @click="isMobileMenuOpen = false"
     ></div>
 
-    <!-- 2. ตัว Sidebar เลื่อนจากซ้าย -->
+    <!-- 2. ตัว Sidebar เลื่อนจากขวาแบบ Clean Sheet -->
     <div 
-      class="fixed top-0 left-0 h-full w-4/5 max-w-[300px] bg-base-100 shadow-2xl z-50 transform transition-transform duration-300 ease-in-out lg:hidden flex flex-col"
-      :class="isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'"
+      class="fixed top-0 right-0 h-full w-4/5 max-w-[320px] bg-white shadow-2xl z-50 transform transition-transform duration-300 ease-out lg:hidden flex flex-col border-l border-slate-200"
+      :class="isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'"
     >
       <!-- หัวเมนู -->
-      <div class="p-4 border-b border-base-200 flex justify-between items-center bg-primary text-white">
-        <span class="font-extrabold text-lg">Vanguard Shop</span>
-        <button @click="isMobileMenuOpen = false" class="btn btn-ghost btn-sm btn-circle text-white">✕</button>
+      <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-primary to-indigo-600 flex items-center justify-center text-white shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <path d="m9 9 6 6" />
+              <path d="m15 9-6 6" />
+            </svg>
+          </div>
+          <span class="font-bold text-base tracking-tight text-slate-900">Vanguard Shop</span>
+        </div>
+        <button @click="isMobileMenuOpen = false" class="btn btn-ghost btn-xs btn-circle text-slate-400 hover:text-slate-800">
+          ✕
+        </button>
       </div>
 
-      <!-- เนื้อหาในเมนู (เลื่อนได้ถ้าจอยาวไม่พอ) -->
+      <!-- เนื้อหาในเมนู -->
       <div class="p-4 flex-1 overflow-y-auto flex flex-col gap-4">
         
-        <!-- ส่วนข้อมูลบัญชี หรือ ปุ่ม Login/Register -->
-        <div v-if="authStore.isLoggedIn" class="bg-emerald-50 p-3 rounded-lg border border-emerald-100">
-          <p class="text-xs text-slate-500 mb-1">บัญชีที่เข้าสู่ระบบ:</p>
-          <p class="font-bold text-emerald-700 truncate">{{ authStore.user?.username }}</p>
+        <!-- ข้อมูลบัญชีผู้ใช้ หรือ ปุ่มเข้าสู่ระบบ/สมัครสมาชิก -->
+        <div v-if="authStore.isLoggedIn" class="bg-slate-50 p-3 rounded-2xl border border-slate-200">
+          <p class="text-[11px] text-slate-400 mb-0.5">บัญชีที่เข้าสู่ระบบ</p>
+          <p class="font-bold text-sm text-slate-800 truncate">{{ authStore.user?.username }}</p>
         </div>
-        <div v-else class="grid grid-cols-2 gap-2">
-          <router-link to="/login" @click="isMobileMenuOpen = false" class="btn btn-primary btn-sm text-white font-medium">เข้าสู่ระบบ</router-link>
-          <router-link to="/register" @click="isMobileMenuOpen = false" class="btn btn-outline btn-primary btn-sm font-medium">สมัครสมาชิก</router-link>
+        <div v-else class="flex flex-col gap-2">
+          <router-link 
+            to="/register" 
+            @click="isMobileMenuOpen = false" 
+            class="btn btn-sm bg-slate-900 hover:bg-primary text-white rounded-full font-medium w-full shadow-sm border-none flex items-center justify-center gap-1.5 transition-all"
+          >
+            <span>สมัครสมาชิก</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
+          </router-link>
+          <router-link 
+            to="/login" 
+            @click="isMobileMenuOpen = false" 
+            class="btn btn-sm btn-ghost text-slate-700 hover:bg-slate-900 hover:text-white rounded-full font-medium w-full border border-slate-200 transition-all"
+          >
+            เข้าสู่ระบบ
+          </router-link>
         </div>
 
-        <div class="divider my-0 text-xs font-bold text-slate-400">หมวดหมู่สินค้า</div>
+        <div class="divider my-0 text-[11px] font-bold text-slate-400 uppercase tracking-wider">หมวดหมู่สินค้า</div>
 
         <!-- รายการหมวดหมู่การ์ดเกม -->
-        <ul class="menu menu-sm bg-base-100 w-full p-0 gap-1 text-slate-700 font-medium">
+        <ul class="menu menu-sm bg-transparent w-full p-0 gap-1 text-slate-700 font-medium">
           <li>
-            <button @click="selectFormat(null)" :class="!route.query.category && route.path === '/' ? 'active bg-primary text-black font-bold' : ''">
+            <button 
+              @click="selectFormat(null)" 
+              class="rounded-xl py-2"
+              :class="!route.query.category && route.path === '/' ? 'active bg-slate-900 text-white font-bold' : ''"
+            >
               <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
               หน้าแรก / ทั้งหมด
             </button>
           </li>
           
-          <!-- แวนการ์ด (มีหมวดหมู่ย่อย) -->
-          <li class="menu-title text-xs font-bold text-slate-500 pt-2">การ์ดแวนการ์ด</li>
+          <li class="menu-title text-[11px] font-bold text-slate-400 uppercase tracking-wider pt-2">การ์ดแวนการ์ด</li>
           <li>
-            <button @click="selectFormat('แวนการ์ด')" :class="route.query.category === 'แวนการ์ด' ? 'active bg-primary text-black font-bold' : ''">
+            <button 
+              @click="selectFormat('แวนการ์ด')" 
+              class="rounded-xl py-2"
+              :class="route.query.category === 'แวนการ์ด' ? 'active bg-slate-900 text-white font-bold' : ''"
+            >
               แวนการ์ดทั้งหมด
             </button>
           </li>
           <li v-for="format in cardGamesStore.vanguardGame.formats" :key="format">
-            <button @click="selectFormat(format)" :class="route.query.category === format ? 'active bg-primary text-black font-bold' : ''">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+            <button 
+              @click="selectFormat(format)" 
+              class="rounded-xl py-2"
+              :class="route.query.category === format ? 'active bg-slate-900 text-white font-bold' : ''"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
               {{ format }}
             </button>
           </li>
 
           <!-- การ์ดเกมอื่นๆ -->
           <template v-if="cardGamesStore.otherGames.length > 0">
-            <li class="menu-title text-xs font-bold text-slate-500 pt-2">การ์ดเกมอื่นๆ</li>
+            <li class="menu-title text-[11px] font-bold text-slate-400 uppercase tracking-wider pt-2">การ์ดเกมอื่นๆ</li>
             <template v-for="game in cardGamesStore.otherGames" :key="game.id">
               <li>
-                <button @click="selectFormat(game.name)" :class="route.query.category === game.name ? 'active bg-primary text-black font-bold' : ''">
+                <button 
+                  @click="selectFormat(game.name)" 
+                  class="rounded-xl py-2"
+                  :class="route.query.category === game.name ? 'active bg-slate-900 text-white font-bold' : ''"
+                >
                   {{ game.name }} (ทั้งหมด)
                 </button>
               </li>
               <li v-for="fmt in game.formats" :key="fmt">
-                <button v-if="fmt !== game.name" @click="selectFormat(fmt)" :class="route.query.category === fmt ? 'active bg-primary text-black font-bold' : ''" class="pl-6">
+                <button 
+                  v-if="fmt !== game.name" 
+                  @click="selectFormat(fmt)" 
+                  class="pl-6 rounded-xl py-1.5"
+                  :class="route.query.category === fmt ? 'active bg-slate-900 text-white font-bold' : ''"
+                >
                   - {{ fmt }}
                 </button>
               </li>
@@ -127,10 +256,10 @@ const handleLogout = () => {
         </ul>
 
         <template v-if="authStore.isLoggedIn">
-          <div class="divider my-0 text-xs font-bold text-slate-400">เมนูผู้ใช้งาน</div>
-          <ul class="menu menu-sm bg-base-100 w-full p-0 gap-1 text-slate-700 font-medium">
+          <div class="divider my-0 text-[11px] font-bold text-slate-400 uppercase tracking-wider">เมนูผู้ใช้งาน</div>
+          <ul class="menu menu-sm bg-transparent w-full p-0 gap-1 text-slate-700 font-medium">
             <li v-if="!authStore.isAdmin">
-              <router-link to="/my-orders" @click="isMobileMenuOpen = false">
+              <router-link to="/my-orders" @click="isMobileMenuOpen = false" class="btn-ctx-info rounded-xl py-2">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
                 ประวัติการสั่งซื้อ
               </router-link>
@@ -138,19 +267,19 @@ const handleLogout = () => {
             
             <template v-if="authStore.isAdmin">
               <li>
-                <router-link to="/admin/dashboard" @click="isMobileMenuOpen = false" class="text-primary font-bold">
+                <router-link to="/admin/dashboard" @click="isMobileMenuOpen = false" class="btn-ctx-indigo rounded-xl py-2">
                   <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
                   แดชบอร์ดร้านค้า (Admin)
                 </router-link>
               </li>
               <li>
-                <router-link to="/admin/orders" @click="isMobileMenuOpen = false" class="text-amber-700">
+                <router-link to="/admin/orders" @click="isMobileMenuOpen = false" class="btn-ctx-warning rounded-xl py-2">
                   <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
                   จัดการออเดอร์ (Admin)
                 </router-link>
               </li>
               <li>
-                <router-link to="/admin/products" @click="isMobileMenuOpen = false" class="text-emerald-700">
+                <router-link to="/admin/products" @click="isMobileMenuOpen = false" class="btn-ctx-success rounded-xl py-2">
                   <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
                   จัดการสินค้า (Admin)
                 </router-link>
@@ -161,185 +290,278 @@ const handleLogout = () => {
       </div>
 
       <!-- ปุ่มออกจากระบบ (อยู่ล่างสุดของเมนู) -->
-      <div v-if="authStore.isLoggedIn" class="p-4 border-t border-base-200 mt-auto bg-base-50">
-        <button @click="handleLogout" class="btn btn-outline btn-error btn-sm font-medium hover:text-white hover:bg-error p-2 w-full">
+      <div v-if="authStore.isLoggedIn" class="p-4 border-t border-slate-200 mt-auto bg-slate-50">
+        <button @click="handleLogout" class="btn-ctx-danger text-sm font-semibold p-2.5 w-full rounded-full text-center">
           ออกจากระบบ
         </button>
       </div>
     </div>
 
 
-    <!-- Navbar หลัก -->
-    <header class="bg-base-100 shadow-md border-b border-base-300 sticky top-0 z-40">
-      <div class="navbar px-3 md:px-8 min-h-[3.5rem] justify-between">
-        
-        <!-- ฝั่งซ้าย: โลโก้ร้าน + หมวดหมู่ Format (แสดงเฉพาะบนจอคอม) -->
-        <div class="flex items-center gap-1 md:gap-2">
-          <button @click="goHome" class="btn btn-ghost text-lg md:text-xl font-extrabold text-primary px-2">
-            Vanguard Shop
-          </button>
-
-          <div class="divider divider-horizontal mx-0 hidden lg:flex"></div>
-
-          <div class="hidden lg:flex items-center gap-1">
-            <button 
-              @click="selectFormat(null)" 
-              class="btn btn-sm"
-              :class="!route.query.category && route.path === '/' ? 'btn-primary text-black font-bold' : 'btn-ghost text-slate-700'"
-            >
-              ทั้งหมด
-            </button>
-
-            <!-- เมนูแวนการ์ด: รวมเป็นเมนูเดียว เอาเมาส์ไปชี้เป็นตัวเลือกลงมา -->
-            <div class="dropdown dropdown-hover">
-              <div 
-                tabindex="0" 
-                role="button" 
-                class="btn btn-sm flex items-center gap-1"
-                :class="isVanguardActive ? 'btn-primary text-black font-bold' : 'btn-ghost text-slate-700'"
-              >
-                <span>แวนการ์ด</span>
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+    <!-- Navbar หลัก (Solid White + Clean border + Sliding Pill + Context-Aware Buttons) -->
+    <header class="sticky top-0 z-40 w-full border-b border-slate-200 bg-white/95 backdrop-blur-md shadow-sm transition-all duration-300">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-16">
+          
+          <!-- ฝั่งซ้าย: โลโก้แบรนด์สไตล์ ToDesktop (Icon Squircle + Typography) -->
+          <div class="flex items-center gap-6">
+            <button @click="goHome" class="flex items-center gap-2.5 group text-left focus:outline-none">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-primary to-indigo-600 flex items-center justify-center text-white shadow-md shadow-primary/20 group-hover:scale-105 transition-transform">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <path d="m9 9 6 6" />
+                  <path d="m15 9-6 6" />
                 </svg>
               </div>
-              <ul tabindex="0" class="dropdown-content z-50 menu p-2 shadow-lg bg-base-100 rounded-xl w-48 border border-base-200 text-slate-800">
-                <li>
-                  <button 
-                    @click="selectFormat('แวนการ์ด')" 
-                    :class="route.query.category === 'แวนการ์ด' ? 'active bg-primary text-black font-bold' : ''"
-                  >
-                    แวนการ์ดทั้งหมด
-                  </button>
-                </li>
-                <li v-for="format in cardGamesStore.vanguardGame.formats" :key="format">
-                  <button 
-                    @click="selectFormat(format)" 
-                    :class="route.query.category === format ? 'active bg-primary text-black font-bold' : ''"
-                  >
-                    {{ format }}
-                  </button>
-                </li>
-              </ul>
-            </div>
+              <div class="flex flex-col">
+                <span class="font-extrabold text-base sm:text-lg tracking-tight text-slate-900 group-hover:text-primary transition-colors flex items-center gap-1">
+                  Vanguard Shop
+                  <span class="inline-block w-1.5 h-1.5 rounded-full bg-primary"></span>
+                </span>
+                <span class="text-[10px] text-slate-400 -mt-1 font-medium tracking-wide">Card Trading & More</span>
+              </div>
+            </button>
 
-            <!-- การ์ดเกมอื่นๆ ที่เพิ่มเข้ามา -->
-            <template v-for="game in cardGamesStore.otherGames" :key="game.id">
-              <div v-if="game.formats && game.formats.length > 1" class="dropdown dropdown-hover">
+            <div class="h-5 w-px bg-slate-200 hidden lg:block"></div>
+
+            <!-- เมนูกึ่งกลาง / ซ้าย: Navigation Links (Sliding Pill / Floating Background) -->
+            <nav 
+              ref="navGroupRef"
+              @mouseleave="onNavLeave"
+              class="hidden lg:flex items-center gap-1 bg-slate-100 p-1.5 rounded-full border border-slate-200/90 relative select-none"
+            >
+              <!-- แถบ Sliding Pill เลื่อนตามเมาส์อย่างนุ่มนวล -->
+              <div 
+                class="absolute rounded-full bg-slate-900 pointer-events-none transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] shadow-sm"
+                :style="{
+                  left: pillStyle.left,
+                  top: pillStyle.top,
+                  width: pillStyle.width,
+                  height: pillStyle.height,
+                  opacity: pillStyle.opacity
+                }"
+              ></div>
+
+              <!-- 1. ปุ่ม "ทั้งหมด" -->
+              <button 
+                @mouseenter="onNavHover('all', $event)"
+                @click="selectFormat(null)" 
+                :data-pill-active="!route.query.category && route.path === '/'"
+                class="relative z-10 px-5 py-2 rounded-full text-sm font-semibold transition-colors duration-200 focus:outline-none"
+                :class="isPillActive('all') ? 'text-white' : 'text-slate-600 hover:text-slate-900'"
+              >
+                ทั้งหมด
+              </button>
+
+              <!-- 2. เมนู "แวนการ์ด" (ดรอปดาวน์) -->
+              <div class="dropdown dropdown-hover relative">
                 <div 
                   tabindex="0" 
                   role="button" 
-                  class="btn btn-sm flex items-center gap-1"
-                  :class="isGameActive(game) ? 'btn-primary text-black font-bold' : 'btn-ghost text-slate-700'"
+                  @mouseenter="onNavHover('vanguard', $event)"
+                  :data-pill-active="isVanguardActive"
+                  class="relative z-10 px-5 py-2 rounded-full text-sm font-semibold transition-colors duration-200 flex items-center gap-1.5 cursor-pointer focus:outline-none"
+                  :class="isPillActive('vanguard') ? 'text-white' : 'text-slate-600 hover:text-slate-900'"
                 >
-                  <span>{{ game.name }}</span>
+                  <span>แวนการ์ด</span>
                   <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
                   </svg>
                 </div>
-                <ul tabindex="0" class="dropdown-content z-50 menu p-2 shadow-lg bg-base-100 rounded-xl w-48 border border-base-200 text-slate-800">
-                  <li>
-                    <button 
-                      @click="selectFormat(game.name)" 
-                      :class="route.query.category === game.name ? 'active bg-primary text-black font-bold' : ''"
-                    >
-                      ทั้งหมด ({{ game.name }})
-                    </button>
-                  </li>
-                  <li v-for="fmt in game.formats" :key="fmt">
-                    <button 
-                      @click="selectFormat(fmt)" 
-                      :class="route.query.category === fmt ? 'active bg-primary text-black font-bold' : ''"
-                    >
-                      {{ fmt }}
-                    </button>
-                  </li>
-                </ul>
+
+                <!-- Dropdown Content: ทึบ 100% ไม่โปร่งใส ตัวหนังสือชัดเจน ไม่โดนภาพด้านหลังกลืน -->
+                <div 
+                  tabindex="0" 
+                  class="dropdown-content z-50 bg-white shadow-2xl rounded-2xl w-56 border border-slate-200 text-slate-800 mt-2 p-1.5 overflow-hidden"
+                >
+                  <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-100 rounded-xl mb-1 flex justify-between items-center">
+                    <span class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">เลือก Format แวนการ์ด</span>
+                    <span class="badge badge-xs badge-neutral">Vanguard</span>
+                  </div>
+                  <button 
+                    @click="selectFormat('แวนการ์ด')" 
+                    class="w-full text-left rounded-xl py-2 px-3 text-xs sm:text-sm font-medium transition-all flex items-center justify-between"
+                    :class="route.query.category === 'แวนการ์ด' ? 'bg-primary text-white font-bold shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'"
+                  >
+                    <span>แวนการ์ดทั้งหมด</span>
+                    <span v-if="route.query.category === 'แวนการ์ด'">✓</span>
+                  </button>
+                  <button 
+                    v-for="format in cardGamesStore.vanguardGame.formats" 
+                    :key="format"
+                    @click="selectFormat(format)" 
+                    class="w-full text-left rounded-xl py-2 px-3 text-xs sm:text-sm font-medium transition-all flex items-center justify-between"
+                    :class="route.query.category === format ? 'bg-primary text-white font-bold shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'"
+                  >
+                    <span>{{ format }}</span>
+                    <span v-if="route.query.category === format">✓</span>
+                  </button>
+                </div>
               </div>
 
-              <button 
-                v-else 
-                @click="selectFormat(game.formats[0] || game.name)" 
-                class="btn btn-sm"
-                :class="route.query.category === (game.formats[0] || game.name) ? 'btn-primary text-black font-bold' : 'btn-ghost text-slate-700'"
-              >
-                {{ game.name }}
-              </button>
-            </template>
+              <!-- 3. การ์ดเกมอื่นๆ -->
+              <template v-for="game in cardGamesStore.otherGames" :key="game.id">
+                <div v-if="game.formats && game.formats.length > 1" class="dropdown dropdown-hover relative">
+                  <div 
+                    tabindex="0" 
+                    role="button" 
+                    @mouseenter="onNavHover(game.name, $event)"
+                    :data-pill-active="isGameActive(game)"
+                    class="relative z-10 px-5 py-2 rounded-full text-sm font-semibold transition-colors duration-200 flex items-center gap-1.5 cursor-pointer focus:outline-none"
+                    :class="isPillActive(game.name) ? 'text-white' : 'text-slate-600 hover:text-slate-900'"
+                  >
+                    <span>{{ game.name }}</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
+                  <div 
+                    tabindex="0" 
+                    class="dropdown-content z-50 bg-white shadow-2xl rounded-2xl w-56 border border-slate-200 text-slate-800 mt-2 p-1.5 overflow-hidden"
+                  >
+                    <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-100 rounded-xl mb-1">
+                      <span class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">{{ game.name }}</span>
+                    </div>
+                    <button 
+                      @click="selectFormat(game.name)" 
+                      class="w-full text-left rounded-xl py-2 px-3 text-xs sm:text-sm font-medium transition-all flex items-center justify-between"
+                      :class="route.query.category === game.name ? 'bg-primary text-white font-bold shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'"
+                    >
+                      <span>ทั้งหมด ({{ game.name }})</span>
+                      <span v-if="route.query.category === game.name">✓</span>
+                    </button>
+                    <button 
+                      v-for="fmt in game.formats" 
+                      :key="fmt"
+                      @click="selectFormat(fmt)" 
+                      class="w-full text-left rounded-xl py-2 px-3 text-xs sm:text-sm font-medium transition-all flex items-center justify-between"
+                      :class="route.query.category === fmt ? 'bg-primary text-white font-bold shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'"
+                    >
+                      <span>{{ fmt }}</span>
+                      <span v-if="route.query.category === fmt">✓</span>
+                    </button>
+                  </div>
+                </div>
+
+                <button 
+                  v-else 
+                  @mouseenter="onNavHover(game.name, $event)"
+                  @click="selectFormat(game.formats[0] || game.name)" 
+                  :data-pill-active="route.query.category === (game.formats[0] || game.name)"
+                  class="relative z-10 px-5 py-2 rounded-full text-sm font-semibold transition-colors duration-200 focus:outline-none"
+                  :class="isPillActive(game.name) ? 'text-white' : 'text-slate-600 hover:text-slate-900'"
+                >
+                  {{ game.name }}
+                </button>
+              </template>
+            </nav>
           </div>
-        </div>
 
-        <!-- ฝั่งขวา: ตะกร้าสินค้า + เมนูบนคอม + ปุ่ม Hamburger เปิดเมนูบนมือถือ -->
-        <div class="flex items-center gap-2">
-          <!-- ปุ่มตะกร้าสินค้า: ซ่อนถ้าเป็น Admin -->
-          <router-link 
-            v-if="!authStore.isAdmin" 
-            to="/cart" 
-            class="btn btn-ghost btn-circle btn-sm"
-          >
-            <div class="indicator">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-              </svg>
-              <span v-if="cartStore.totalItems > 0" class="badge badge-sm badge-primary indicator-item text-white">
-                {{ cartStore.totalItems }}
-              </span>
-            </div>
-          </router-link>
+          <!-- ฝั่งขวา: ตะกร้าสินค้า + ปุ่ม Action ที่เปลี่ยนสีตามบริบท -->
+          <div class="flex items-center gap-2 sm:gap-3">
+            <!-- ปุ่มตะกร้าสินค้า: ซ่อนถ้าเป็น Admin -->
+            <router-link 
+              v-if="!authStore.isAdmin" 
+              to="/cart" 
+              class="btn btn-ghost btn-circle btn-sm text-slate-700 border border-slate-200 bg-white hover:bg-primary hover:text-white hover:border-primary shadow-sm hover:shadow-md hover:shadow-primary/25 active:scale-95 transition-all duration-200 relative"
+              title="ตะกร้าสินค้า"
+            >
+              <div class="indicator">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                </svg>
+                <span v-if="cartStore.totalItems > 0" class="badge badge-xs badge-primary indicator-item text-white font-bold shadow-sm animate-pulse">
+                  {{ cartStore.totalItems }}
+                </span>
+              </div>
+            </router-link>
 
-          <!-- เมนูผู้ใช้สำหรับจอคอมพิวเตอร์ (ซ่อนบนมือถือ) -->
-          <div class="hidden lg:flex items-center gap-2">
-            <template v-if="authStore.isLoggedIn">
-              <router-link 
-                v-if="!authStore.isAdmin" 
-                to="/my-orders" 
-                class="btn btn-ghost btn-sm text-slate-700 font-medium"
-              >
-                ประวัติการสั่งซื้อ
-              </router-link>
+            <!-- เมนูผู้ใช้สำหรับจอคอมพิวเตอร์ (Context-Aware Hover) -->
+            <div class="hidden lg:flex items-center gap-2">
+              <template v-if="authStore.isLoggedIn">
+                <!-- ประวัติการสั่งซื้อ: ฟ้า Hover กลายเป็นฟ้าตัวหนังสือขาว -->
+                <router-link 
+                  v-if="!authStore.isAdmin" 
+                  to="/my-orders" 
+                  class="btn-ctx-info text-xs rounded-full px-3.5 py-1.5"
+                >
+                  ประวัติการสั่งซื้อ
+                </router-link>
 
-              <template v-if="authStore.isAdmin">
-                <router-link to="/admin/dashboard" class="btn btn-primary btn-sm text-white font-bold shadow-sm">
-                  แดชบอร์ด (Admin)
-                </router-link>
-                <router-link to="/admin/orders" class="btn btn-warning btn-sm text-slate-900 font-bold shadow-sm">
-                  จัดการออเดอร์ (Admin)
-                </router-link>
-                <router-link to="/admin/products" class="btn btn-accent btn-sm text-slate-900 font-bold shadow-sm">
-                  จัดการสินค้า (Admin)
-                </router-link>
+                <template v-if="authStore.isAdmin">
+                  <!-- แดชบอร์ด: ม่วงคราม Hover กลายเป็นม่วงครามตัวหนังสือขาว -->
+                  <router-link 
+                    to="/admin/dashboard" 
+                    class="btn-ctx-indigo text-xs rounded-full px-3.5 py-1.5"
+                  >
+                    แดชบอร์ด
+                  </router-link>
+                  <!-- จัดการออเดอร์: ส้มอำพัน Hover กลายเป็นส้มอำพันตัวหนังสือขาว -->
+                  <router-link 
+                    to="/admin/orders" 
+                    class="btn-ctx-warning text-xs rounded-full px-3.5 py-1.5"
+                  >
+                    จัดการออเดอร์
+                  </router-link>
+                  <!-- จัดการสินค้า: เขียวมรกต Hover กลายเป็นเขียวตัวหนังสือขาว -->
+                  <router-link 
+                    to="/admin/products" 
+                    class="btn-ctx-success text-xs rounded-full px-3.5 py-1.5"
+                  >
+                    จัดการสินค้า
+                  </router-link>
+                </template>
+
+                <!-- ชื่อผู้ใช้ -->
+                <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-full">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span class="text-xs font-semibold text-slate-700">
+                    {{ authStore.user?.username }}
+                  </span>
+                </div>
+
+                <!-- ออกจากระบบ: แดง Hover กลายเป็นสีแดงตัวหนังสือขาว -->
+                <button 
+                  @click="handleLogout" 
+                  class="btn-ctx-danger text-xs rounded-full px-3.5 py-1.5"
+                >
+                  ออกจากระบบ
+                </button>
               </template>
 
-              <span class="text-sm font-semibold text-emerald-600 px-2">
-                {{ authStore.user?.username }}
-              </span>
+              <template v-else>
+                <!-- เข้าสู่ระบบ: ปกติขาว Hover เป็นสีดำตัวหนังสือขาว -->
+                <router-link 
+                  to="/login" 
+                  class="text-xs sm:text-sm font-semibold text-slate-700 border border-slate-300 bg-white hover:bg-slate-900 hover:text-white hover:border-slate-900 rounded-full px-4 py-1.5 shadow-sm active:scale-95 transition-all duration-200"
+                >
+                  เข้าสู่ระบบ
+                </router-link>
+                <!-- สมัครสมาชิก: ดำ Hover เป็นสี Primary ตัวหนังสือขาว -->
+                <router-link 
+                  to="/register" 
+                  class="text-xs sm:text-sm font-semibold text-white bg-slate-900 border border-slate-900 hover:bg-primary hover:border-primary rounded-full px-4 py-1.5 shadow-sm hover:shadow-md hover:shadow-primary/25 active:scale-95 transition-all duration-200 flex items-center gap-1.5"
+                >
+                  <span>สมัครสมาชิก</span>
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                  </svg>
+                </router-link>
+              </template>
+            </div>
 
-              <button @click="handleLogout" class="btn btn-outline btn-error btn-sm font-medium hover:text-white hover:bg-error p-2">
-                ออกจากระบบ
-              </button>
-            </template>
-
-            <template v-else>
-              <router-link to="/login" class="btn btn-primary btn-sm text-white font-medium">เข้าสู่ระบบ</router-link>
-              <router-link 
-                to="/register" 
-                class="btn btn-outline btn-primary btn-sm hover:text-white active:text-white focus:text-white font-medium"
-              >
-                สมัครสมาชิก
-              </router-link>
-            </template>
+            <!-- ปุ่มเปิดเมนู Hamburger สำหรับมือถือ -->
+            <button 
+              @click="isMobileMenuOpen = true" 
+              class="btn btn-ghost btn-sm btn-circle lg:hidden text-slate-700 hover:bg-slate-100 border border-slate-200"
+              aria-label="เปิดเมนู"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
           </div>
 
-          <!-- ปุ่มเปิดเมนู Hamburger สำหรับมือถือ -->
-          <button 
-            @click="isMobileMenuOpen = true" 
-            class="btn btn-ghost btn-sm lg:hidden border border-base-300"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-            <span class="text-xs ml-1">เมนู</span>
-          </button>
         </div>
       </div>
     </header>

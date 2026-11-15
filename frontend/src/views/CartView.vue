@@ -61,15 +61,15 @@ const getImageUrl = (img) => {
           </div>
 
           <!-- ปุ่มลบ -->
-          <button @click="cartStore.removeFromCart(item.id)" class="btn btn-square btn-error btn-sm">
+          <button @click="cartStore.removeFromCart(item.id)" class="btn-ctx-danger p-2 rounded-xl" title="ลบรายการนี้">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
           </button>
         </div>
       </div>
 
       <!-- ฝั่งขวา: สรุปยอดเงิน -->
-      <div class="bg-base-100 p-6 rounded-xl shadow-md border border-gray-200 h-fit">
-        <h2 class="text-xl font-bold mb-4 border-b pb-2">สรุปคำสั่งซื้อ</h2>
+      <div class="bg-base-100 p-6 rounded-2xl shadow-md border border-slate-200 h-fit">
+        <h2 class="text-xl font-bold mb-4 border-b border-base-200 pb-2">สรุปคำสั่งซื้อ</h2>
         
         <div class="flex justify-between mb-2">
           <span>จำนวนการ์ดรวม:</span>
@@ -81,7 +81,7 @@ const getImageUrl = (img) => {
           <span>฿{{ cartStore.totalPrice.toLocaleString() }}</span>
         </div>
 
-        <button @click="proceedToCheckout" class="btn btn-primary w-full text-white text-lg">
+        <button @click="proceedToCheckout" class="btn btn-primary w-full text-black text-lg font-bold shadow-md hover:shadow-lg hover:shadow-primary/30 active:scale-[0.98] transition-all rounded-xl">
           ดำเนินการชำระเงิน
         </button>
       </div>

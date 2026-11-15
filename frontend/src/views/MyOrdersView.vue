@@ -259,7 +259,7 @@ onMounted(() => {
                 v-if="selectedOrder.status === 'pending' || selectedOrder.status === 'paid'"
                 @click="cancelOrder(selectedOrder.id)"
                 :disabled="isCancelling"
-                class="btn btn-outline btn-error btn-xs sm:btn-sm font-semibold"
+                class="btn-ctx-danger btn-xs sm:btn-sm rounded-xl px-3 font-semibold"
               >
                 <span v-if="isCancelling" class="loading loading-spinner loading-xs"></span>
                 ยกเลิกคำสั่งซื้อ

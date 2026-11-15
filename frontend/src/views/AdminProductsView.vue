@@ -311,10 +311,10 @@ onMounted(async () => {
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6">
       <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">จัดการคลังสินค้า (Admin)</h1>
       <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-        <button @click="openGameModal" class="btn btn-outline btn-sm sm:btn-md font-semibold text-slate-700">
+        <button @click="openGameModal" class="btn btn-outline btn-sm sm:btn-md font-semibold text-slate-700 rounded-full">
           จัดการการ์ดเกม & ความแรร์
         </button>
-        <button @click="openAddModal" class="btn btn-primary btn-sm sm:btn-md text-black font-semibold hover:bg-green-500 hover:text-white">
+        <button @click="openAddModal" class="btn-ctx-success btn-sm sm:btn-md rounded-full px-4">
           + เพิ่มสินค้าใหม่
         </button>
       </div>
@@ -360,10 +360,10 @@ onMounted(async () => {
               </span>
             </div>
             <div class="flex gap-2 mt-2 pt-2 border-t border-base-200">
-              <button @click="openEditModal(product)" class="btn btn-info btn-xs text-slate-900 font-bold shadow-sm flex-1">
+              <button @click="openEditModal(product)" class="btn-ctx-info text-xs py-1 px-3 rounded-lg flex-1">
                 แก้ไข / เพิ่มรูป
               </button>
-              <button @click="deleteProduct(product.id, product.name)" class="btn btn-error btn-xs text-white font-bold shadow-sm">
+              <button @click="deleteProduct(product.id, product.name)" class="btn-ctx-danger text-xs py-1 px-3 rounded-lg">
                 ลบ
               </button>
             </div>
@@ -424,10 +424,10 @@ onMounted(async () => {
                 </span>
               </td>
               <td class="text-center space-x-2">
-                <button @click="openEditModal(product)" class="btn btn-info btn-xs text-slate-900 font-bold shadow-sm">
+                <button @click="openEditModal(product)" class="btn-ctx-info text-xs py-1 px-3 rounded-lg">
                   แก้ไข / เพิ่มรูป
                 </button>
-                <button @click="deleteProduct(product.id, product.name)" class="btn btn-error btn-xs text-white font-bold shadow-sm">
+                <button @click="deleteProduct(product.id, product.name)" class="btn-ctx-danger text-xs py-1 px-3 rounded-lg">
                   ลบ
                 </button>
               </td>

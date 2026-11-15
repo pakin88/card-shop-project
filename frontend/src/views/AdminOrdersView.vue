@@ -271,10 +271,10 @@ onMounted(() => {
                         </div>
 
                         <div class="flex gap-2 w-full sm:w-auto pt-1 sm:pt-0">
-                            <button @click="updateOrder(order)" class="btn btn-success btn-sm text-black flex-1 sm:flex-initial">
+                            <button @click="updateOrder(order)" class="btn-ctx-success btn-sm rounded-xl px-4 flex-1 sm:flex-initial">
                                 บันทึกการเปลี่ยนแปลง
                             </button>
-                            <button @click="deleteOrder(order)" class="btn btn-outline btn-error btn-sm">
+                            <button @click="deleteOrder(order)" class="btn-ctx-danger btn-sm rounded-xl px-4">
                                 ลบออเดอร์
                             </button>
                         </div>
