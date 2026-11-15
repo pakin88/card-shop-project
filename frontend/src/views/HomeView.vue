@@ -72,6 +72,26 @@ const resetSlideTimer = () => {
   startSlideTimer();
 };
 
+const pauseSlideTimer = () => {
+  if (slideTimer) {
+    clearInterval(slideTimer);
+    slideTimer = null;
+  }
+};
+
+const addedProductId = ref(null);
+
+const handleAddToCart = (product) => {
+  if (!product || product.stock <= 0) return;
+  cartStore.addToCart(product);
+  addedProductId.value = product.id;
+  setTimeout(() => {
+    if (addedProductId.value === product.id) {
+      addedProductId.value = null;
+    }
+  }, 1200);
+};
+
 const products = ref([]);
 const loading = ref(true);
 const error = ref(null);
@@ -264,7 +284,7 @@ onUnmounted(() => {
     <div 
       v-if="!isBrowsing" 
       class="relative bg-slate-950 overflow-hidden border-b border-base-300 group select-none"
-      @mouseenter="slideTimer && clearInterval(slideTimer)"
+      @mouseenter="pauseSlideTimer"
       @mouseleave="resetSlideTimer"
     >
       <!-- แถบเลื่อนภาพสไลด์แนวนอน (Slider Track) ที่เลื่อนด้วย transform translateX -->
@@ -548,11 +568,11 @@ onUnmounted(() => {
 
               <button 
                 v-else
-                class="btn-ctx-primary text-xs sm:text-sm rounded-lg px-3 py-1.5 w-full sm:w-auto disabled:opacity-40 disabled:cursor-not-allowed" 
+                class="btn-ctx-primary text-xs sm:text-sm rounded-lg px-3 py-1.5 w-full sm:w-auto disabled:opacity-40 disabled:cursor-not-allowed transition-all" 
                 :disabled="product.stock === 0"
                 @click="handleAddToCart(product)"
               >
-                {{ product.stock > 0 ? 'ใส่ตะกร้า' : 'สินค้าหมด' }}
+                {{ product.stock === 0 ? 'สินค้าหมด' : (addedProductId === product.id ? 'เพิ่มแล้ว!' : 'ใส่ตะกร้า') }}
               </button>
             </div>
           </div>
@@ -705,9 +725,9 @@ onUnmounted(() => {
 
               <button 
                 v-else
-                class="btn-ctx-primary text-xs sm:text-sm rounded-xl px-5 py-2 shadow-sm flex-1 sm:flex-initial disabled:opacity-40 disabled:cursor-not-allowed" 
+                class="btn-ctx-primary text-xs sm:text-sm rounded-xl px-5 py-2 shadow-sm flex-1 sm:flex-initial disabled:opacity-40 disabled:cursor-not-allowed transition-all" 
                 :disabled="selectedProduct.stock === 0"
-                @click="cartStore.addToCart(selectedProduct); selectedProduct = null;"
+                @click="handleAddToCart(selectedProduct); selectedProduct = null;"
               >
                 {{ selectedProduct.stock > 0 ? 'หยิบใส่ตะกร้า' : 'สินค้าหมด' }}
               </button>
