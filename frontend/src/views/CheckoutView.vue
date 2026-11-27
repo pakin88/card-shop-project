@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useCartStore } from '../stores/cart';
 import { useAuthStore } from '../stores/auth';
 import { useRouter } from 'vue-router';
@@ -11,16 +11,41 @@ const router = useRouter();
 
 const API_URL = 'https://card-shop-project.onrender.com';
 
-// สเต็ปปัจจุบัน: 1: ตะกร้า, 2: จัดส่ง & วิธีชำระ, 3: ตรวจสอบ & แนบสลิป, 4: เสร็จสิ้น
-const currentStep = ref(1);
+// เริ่มต้นที่ Step 2 (ข้อมูลจัดส่ง & วิธีชำระ) ทันที เพื่อไม่ให้ซ้ำซ้อนกับหน้า /cart
+// 1: ตะกร้า (ผ่านจาก /cart), 2: จัดส่ง & วิธีชำระ, 3: ชำระเงิน & แนบสลิป, 4: เสร็จสิ้น
+const currentStep = ref(2);
 const createdOrderId = ref(null);
 
-// ข้อมูลสำหรับฟอร์ม
+const profileLoaded = ref(false);
+const saveToProfile = ref(true);
+
+// ข้อมูลสำหรับฟอร์ม (ดึงค่าเริ่มต้นจากโปรไฟล์ผู้ใช้)
 const formData = ref({
+  full_name: authStore.user?.full_name || '',
   phone: authStore.user?.phone || '',
-  shipping_address: '',
+  shipping_address: authStore.user?.address || '',
   payment_method: 'qr', // 'qr', 'transfer', 'cod'
   note: ''
+});
+
+onMounted(async () => {
+  if (!authStore.isLoggedIn) {
+    router.push('/login');
+    return;
+  }
+  const user = await authStore.fetchProfile();
+  if (user) {
+    if (!formData.value.full_name && user.full_name) {
+      formData.value.full_name = user.full_name;
+    }
+    if (!formData.value.phone && user.phone) {
+      formData.value.phone = user.phone;
+    }
+    if (!formData.value.shipping_address && user.address) {
+      formData.value.shipping_address = user.address;
+    }
+    profileLoaded.value = !!(user.full_name || user.phone || user.address);
+  }
 });
 
 // คูปองส่วนลด
@@ -137,21 +162,9 @@ const copyPromptPayNumber = (phone) => {
   alert(`คัดลอกเบอร์พร้อมเพย์ ${phone} เรียบร้อยแล้ว`);
 };
 
-// URL รูปภาพ
-const getImageUrl = (img) => {
-  if (!img) return '';
-  if (img.startsWith('data:image') || img.startsWith('http')) return img;
-  return `${API_URL}/uploads/${img.replace(/^\/?uploads[\/\\]/, '')}`;
-};
-
 // ไปสเต็ปถัดไปพร้อม Validation
-const goToStep = (step) => {
-  if (step === 2) {
-    if (cartStore.items.length === 0) {
-      alert('ไม่มีสินค้าในตะกร้า');
-      return;
-    }
-  } else if (step === 3) {
+const goToStep = async (step) => {
+  if (step === 3) {
     if (!formData.value.phone.trim()) {
       alert('กรุณากรอกเบอร์โทรศัพท์ติดต่อ');
       return;
@@ -159,6 +172,15 @@ const goToStep = (step) => {
     if (!formData.value.shipping_address.trim()) {
       alert('กรุณากรอกที่อยู่จัดส่งให้ละเอียด');
       return;
+    }
+
+    // บันทึกข้อมูลจัดส่งลงโปรไฟล์อัตโนมัติถ้าผู้ใช้เลือกไว้
+    if (saveToProfile.value) {
+      await authStore.updateProfile({
+        full_name: formData.value.full_name,
+        phone: formData.value.phone,
+        address: formData.value.shipping_address
+      });
     }
   }
   currentStep.value = step;
@@ -176,10 +198,15 @@ const submitOrder = async () => {
   errorMessage.value = '';
 
   try {
+    const recipientPrefix = formData.value.full_name.trim()
+      ? `ผู้รับ: ${formData.value.full_name.trim()} | `
+      : '';
+    const fullShippingAddress = `${recipientPrefix}${formData.value.shipping_address.trim()}`;
+
     const orderData = new FormData();
     orderData.append('total_amount', finalTotal.value);
     orderData.append('payment_method', formData.value.payment_method);
-    orderData.append('shipping_address', formData.value.shipping_address);
+    orderData.append('shipping_address', fullShippingAddress);
     orderData.append('phone', formData.value.phone);
 
     const minimalItems = cartStore.items.map(item => ({
@@ -217,64 +244,66 @@ const submitOrder = async () => {
 </script>
 
 <template>
-  <div class="p-3 sm:p-6 max-w-5xl mx-auto">
-    <!-- Stepper 4 ขั้นตอนตามในภาพ -->
-    <div class="mb-8 bg-base-100 p-4 sm:p-6 rounded-2xl shadow-sm border border-base-300">
+  <div class="p-4 sm:p-6 max-w-5xl mx-auto">
+    <!-- Stepper 4 ขั้นตอน -->
+    <div class="mb-8 bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200">
       <div class="flex items-center justify-between max-w-2xl mx-auto">
-        <!-- Step 1 -->
+        <!-- Step 1: ตะกร้า (คลิกกลับไปแก้ไขที่ /cart ได้) -->
+        <button 
+          type="button"
+          @click="currentStep < 4 && router.push('/cart')"
+          class="flex flex-col items-center group focus:outline-none"
+          :class="currentStep < 4 ? 'cursor-pointer' : 'cursor-default'"
+        >
+          <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm transition-all shadow bg-emerald-500 text-white">
+            ✓
+          </div>
+          <span class="text-[11px] sm:text-xs font-semibold mt-1 text-emerald-700 group-hover:underline">
+            ตะกร้าสินค้า
+          </span>
+        </button>
+
+        <div class="flex-1 h-0.5 mx-2 sm:mx-4 transition-all bg-primary"></div>
+
+        <!-- Step 2: จัดส่ง & วิธีชำระ -->
         <div class="flex flex-col items-center">
           <div 
             class="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm transition-all shadow"
-            :class="currentStep >= 1 ? 'bg-primary text-white' : 'bg-base-300 text-gray-500'"
+            :class="currentStep >= 3 ? 'bg-emerald-500 text-white' : (currentStep === 2 ? 'bg-primary text-white' : 'bg-slate-200 text-slate-500')"
           >
-            1
+            {{ currentStep >= 3 ? '✓' : '2' }}
           </div>
-          <span class="text-[11px] sm:text-xs font-semibold mt-1" :class="currentStep >= 1 ? 'text-slate-900 font-bold' : 'text-gray-400'">
-            ตะกร้า
+          <span class="text-[11px] sm:text-xs font-semibold mt-1" :class="currentStep >= 2 ? 'text-slate-900 font-bold' : 'text-slate-400'">
+            จัดส่ง & วิธีชำระ
           </span>
         </div>
 
-        <div class="flex-1 h-0.5 mx-2 sm:mx-4 transition-all" :class="currentStep >= 2 ? 'bg-primary' : 'bg-base-300'"></div>
+        <div class="flex-1 h-0.5 mx-2 sm:mx-4 transition-all" :class="currentStep >= 3 ? 'bg-primary' : 'bg-slate-200'"></div>
 
-        <!-- Step 2 -->
+        <!-- Step 3: ชำระเงิน & แนบสลิป -->
         <div class="flex flex-col items-center">
           <div 
             class="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm transition-all shadow"
-            :class="currentStep >= 2 ? 'bg-primary text-white' : 'bg-base-300 text-gray-500'"
+            :class="currentStep >= 4 ? 'bg-emerald-500 text-white' : (currentStep === 3 ? 'bg-primary text-white' : 'bg-slate-200 text-slate-500')"
           >
-            2
+            {{ currentStep >= 4 ? '✓' : '3' }}
           </div>
-          <span class="text-[11px] sm:text-xs font-semibold mt-1" :class="currentStep >= 2 ? 'text-slate-900 font-bold' : 'text-gray-400'">
-            ชำระเงิน
+          <span class="text-[11px] sm:text-xs font-semibold mt-1" :class="currentStep >= 3 ? 'text-slate-900 font-bold' : 'text-slate-400'">
+            ชำระเงิน & แนบสลิป
           </span>
         </div>
 
-        <div class="flex-1 h-0.5 mx-2 sm:mx-4 transition-all" :class="currentStep >= 3 ? 'bg-primary' : 'bg-base-300'"></div>
+        <div class="flex-1 h-0.5 mx-2 sm:mx-4 transition-all" :class="currentStep >= 4 ? 'bg-emerald-500' : 'bg-slate-200'"></div>
 
-        <!-- Step 3 -->
+        <!-- Step 4: เสร็จสิ้น -->
         <div class="flex flex-col items-center">
           <div 
             class="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm transition-all shadow"
-            :class="currentStep >= 3 ? 'bg-primary text-white' : 'bg-base-300 text-gray-500'"
-          >
-            3
-          </div>
-          <span class="text-[11px] sm:text-xs font-semibold mt-1" :class="currentStep >= 3 ? 'text-slate-900 font-bold' : 'text-gray-400'">
-            ตรวจสอบ
-          </span>
-        </div>
-
-        <div class="flex-1 h-0.5 mx-2 sm:mx-4 transition-all" :class="currentStep >= 4 ? 'bg-primary' : 'bg-base-300'"></div>
-
-        <!-- Step 4 -->
-        <div class="flex flex-col items-center">
-          <div 
-            class="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm transition-all shadow"
-            :class="currentStep >= 4 ? 'bg-success text-white' : 'bg-base-300 text-gray-500'"
+            :class="currentStep >= 4 ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-500'"
           >
             ✓
           </div>
-          <span class="text-[11px] sm:text-xs font-semibold mt-1" :class="currentStep >= 4 ? 'text-success font-bold' : 'text-gray-400'">
+          <span class="text-[11px] sm:text-xs font-semibold mt-1" :class="currentStep >= 4 ? 'text-emerald-600 font-bold' : 'text-slate-400'">
             เสร็จสิ้น
           </span>
         </div>
@@ -282,178 +311,142 @@ const submitOrder = async () => {
     </div>
 
     <!-- กรณีไม่มีสินค้า และยังไม่ได้เสร็จสิ้น -->
-    <div v-if="cartStore.items.length === 0 && currentStep !== 4" class="text-center py-16 bg-base-100 rounded-2xl border border-base-300">
-      <div class="w-16 h-16 mx-auto mb-3 bg-base-200 rounded-full flex items-center justify-center text-slate-400">
+    <div v-if="cartStore.items.length === 0 && currentStep !== 4" class="text-center py-16 bg-white rounded-2xl border border-slate-200 shadow-sm">
+      <div class="w-16 h-16 mx-auto mb-3 bg-slate-100 rounded-full flex items-center justify-center text-slate-400">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
         </svg>
       </div>
       <h2 class="text-xl font-bold text-slate-800 mb-2">ไม่มีสินค้าในตะกร้า</h2>
-      <p class="text-sm text-gray-500 mb-4">คุณยังไม่ได้เลือกการ์ดหรือสินค้าใดๆ</p>
-      <router-link to="/" class="btn btn-primary btn-sm text-black font-semibold">
+      <p class="text-sm text-slate-500 mb-5">คุณยังไม่ได้เลือกการ์ดหรือสินค้าใดๆ</p>
+      <router-link to="/" class="btn-ctx-primary inline-block px-6 py-2.5 rounded-xl text-sm">
         กลับไปเลือกซื้อสินค้า
       </router-link>
     </div>
 
-    <!-- โครงร่างหลัก Step 1 - 3 -->
+    <!-- โครงร่างหลัก Step 2 - 3 -->
     <div v-else-if="currentStep < 4" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       
       <!-- ฝั่งซ้าย (2 cols): เนื้อหาตามแต่ละ Step -->
       <div class="lg:col-span-2 space-y-4">
-        
-        <!-- =================== STEP 1: ตะกร้าสินค้า =================== -->
-        <div v-if="currentStep === 1" class="bg-base-100 p-4 sm:p-6 rounded-2xl shadow-sm border border-base-300 space-y-4">
-          <div class="flex justify-between items-center border-b border-base-200 pb-3">
-            <h2 class="text-lg font-bold text-slate-900">รายการสินค้าในตะกร้า ({{ cartStore.totalItems }} ชิ้น)</h2>
-            <router-link to="/" class="text-xs text-primary hover:underline font-semibold">
-              + เลือกสินค้าเพิ่ม
+
+        <!-- =================== STEP 2: ข้อมูลจัดส่ง & เลือกวิธีชำระเงิน =================== -->
+        <div v-if="currentStep === 2" class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+          <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
+            <h2 class="text-lg font-extrabold text-slate-900">ข้อมูลการจัดส่งและวิธีชำระเงิน</h2>
+            <router-link to="/cart" class="btn-ctx-neutral text-xs px-3 py-1.5 rounded-lg">
+              ❮ กลับไปแก้ไขตะกร้า
             </router-link>
           </div>
 
-          <div class="space-y-3">
-            <div 
-              v-for="item in cartStore.items" 
-              :key="item.id" 
-              class="flex items-center gap-3 sm:gap-4 p-3 rounded-xl bg-base-200/40 border border-base-200"
-            >
-              <!-- รูปสินค้า -->
-              <div class="w-16 h-20 bg-base-100 rounded-lg overflow-hidden border border-base-300 shrink-0 flex items-center justify-center">
-                <img v-if="item.image_url" :src="getImageUrl(item.image_url)" class="w-full h-full object-contain" />
-                <span v-else class="text-[10px] text-gray-400">การ์ด</span>
-              </div>
-
-              <!-- รายละเอียดการ์ด -->
-              <div class="flex-1 min-w-0">
-                <h3 class="font-bold text-sm text-slate-900 truncate">{{ item.name }}</h3>
-                <p class="text-xs text-primary font-bold mt-0.5">฿{{ Number(item.price).toLocaleString() }}</p>
-                <p class="text-[10px] text-gray-400">คลังคงเหลือ: {{ item.stock }} ชิ้น</p>
-              </div>
-
-              <!-- ปรับจำนวน -->
-              <div class="flex items-center gap-1.5">
-                <button @click="cartStore.decreaseQuantity(item.id)" class="btn btn-xs btn-square btn-outline">-</button>
-                <span class="w-7 text-center font-bold text-xs">{{ item.quantity }}</span>
-                <button 
-                  @click="cartStore.increaseQuantity(item.id)" 
-                  class="btn btn-xs btn-square btn-outline"
-                  :disabled="item.quantity >= item.stock"
-                >+</button>
-              </div>
-
-              <!-- รวมต่อชิ้น -->
-              <div class="text-right min-w-[70px]">
-                <p class="text-sm font-bold text-slate-900">฿{{ (item.price * item.quantity).toLocaleString() }}</p>
-              </div>
-
-              <!-- ปุ่มลบ -->
-              <button @click="cartStore.removeFromCart(item.id)" class="btn btn-ghost btn-xs btn-circle text-error">
-                ✕
-              </button>
+          <!-- แถบแจ้งเตือนโปรไฟล์ลูกค้า -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl border" :class="profileLoaded ? 'bg-indigo-50/70 border-indigo-200' : 'bg-slate-50 border-slate-200'">
+            <div class="text-xs">
+              <span v-if="profileLoaded" class="font-bold text-indigo-800">
+                ดึงข้อมูลจากโปรไฟล์ลูกค้าอัตโนมัติแล้ว
+              </span>
+              <span v-else class="font-semibold text-slate-700">
+                ยังไม่มีข้อมูลที่อยู่ในโปรไฟล์ — กรอกด้านล่างเพื่อบันทึกไว้ใช้ครั้งถัดไป
+              </span>
             </div>
+            <router-link to="/profile" class="btn-ctx-info text-[11px] px-3 py-1 rounded-lg self-start sm:self-auto shrink-0">
+              จัดการโปรไฟล์
+            </router-link>
           </div>
 
-          <div class="pt-4 border-t border-base-200 flex justify-end">
-            <button @click="goToStep(2)" class="btn btn-primary text-black font-bold w-full sm:w-auto px-8">
-              ดำเนินการชำระเงิน ➔
-            </button>
-          </div>
-        </div>
-
-
-        <!-- =================== STEP 2: ข้อมูลจัดส่ง & เลือกวิธีชำระเงิน =================== -->
-        <div v-else-if="currentStep === 2" class="bg-base-100 p-4 sm:p-6 rounded-2xl shadow-sm border border-base-300 space-y-5">
-          <div class="flex justify-between items-center border-b border-base-200 pb-3">
-            <h2 class="text-lg font-bold text-slate-900">ข้อมูลการจัดส่งและวิธีชำระเงิน</h2>
-            <button @click="currentStep = 1" class="text-xs text-gray-500 hover:text-slate-900">
-              ❮ ย้อนกลับ
-            </button>
-          </div>
-
-          <!-- ข้อมูลที่อยู่ -->
+          <!-- ข้อมูลผู้รับและที่อยู่ -->
           <div class="space-y-3">
-            <div class="form-control">
-              <label class="label py-1"><span class="label-text font-semibold text-slate-700">เบอร์โทรศัพท์ติดต่อ *</span></label>
-              <input 
-                type="text" 
-                v-model="formData.phone" 
-                class="input input-bordered input-sm sm:input-md w-full" 
-                placeholder="เช่น 081-234-5678" 
-                required 
-              />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="form-control">
+                <label class="label py-1"><span class="label-text font-semibold text-slate-700">ชื่อ-นามสกุล ผู้รับ</span></label>
+                <input 
+                  type="text" 
+                  v-model="formData.full_name" 
+                  class="input input-bordered input-sm sm:input-md w-full bg-white" 
+                  placeholder="เช่น สมชาย ใจดี" 
+                />
+              </div>
+
+              <div class="form-control">
+                <label class="label py-1"><span class="label-text font-semibold text-slate-700">เบอร์โทรศัพท์ติดต่อ *</span></label>
+                <input 
+                  type="text" 
+                  v-model="formData.phone" 
+                  class="input input-bordered input-sm sm:input-md w-full bg-white" 
+                  placeholder="เช่น 081-234-5678" 
+                  required 
+                />
+              </div>
             </div>
 
             <div class="form-control">
               <label class="label py-1"><span class="label-text font-semibold text-slate-700">ที่อยู่จัดส่งแบบละเอียด *</span></label>
               <textarea 
                 v-model="formData.shipping_address" 
-                class="textarea textarea-bordered h-24 w-full text-sm" 
+                class="textarea textarea-bordered h-24 w-full text-sm bg-white" 
                 placeholder="บ้านเลขที่, หมู่, อาคาร/หมู่บ้าน, ซอย, ถนน, ตำบล/แขวง, อำเภอ/เขต, จังหวัด, รหัสไปรษณีย์" 
                 required
               ></textarea>
             </div>
+
+            <label class="flex items-center gap-2 cursor-pointer pt-1">
+              <input type="checkbox" v-model="saveToProfile" class="checkbox checkbox-primary checkbox-xs rounded" />
+              <span class="text-xs text-slate-600 font-medium">บันทึกข้อมูลชื่อ เบอร์โทร และที่อยู่นี้ลงโปรไฟล์สำหรับครั้งถัดไป</span>
+            </label>
           </div>
 
           <!-- เลือกวิธีชำระเงิน -->
-          <div>
-            <h3 class="font-bold text-sm text-slate-800 mb-2.5">เลือกวิธีการชำระเงิน:</h3>
+          <div class="pt-2 border-t border-slate-100">
+            <h3 class="font-bold text-sm text-slate-800 mb-3">เลือกวิธีการชำระเงิน:</h3>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <!-- สแกน QR -->
               <label 
                 class="flex flex-col items-center justify-center p-3.5 rounded-xl border-2 cursor-pointer transition-all text-center"
-                :class="formData.payment_method === 'qr' ? 'border-primary bg-primary/10 shadow-sm' : 'border-base-200 hover:border-base-300'"
+                :class="formData.payment_method === 'qr' ? 'border-indigo-500 bg-indigo-50/70 shadow-sm' : 'border-slate-200 hover:border-slate-300 bg-white'"
               >
                 <input type="radio" v-model="formData.payment_method" value="qr" class="hidden" />
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mb-1 text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
                 </svg>
                 <span class="font-bold text-xs sm:text-sm text-slate-900">QR PromptPay</span>
-                <span class="text-[10px] text-gray-500 mt-0.5">สแกนจ่ายทันใจ ไม่มีค่าธรรมเนียม</span>
+                <span class="text-[10px] text-slate-500 mt-0.5">สแกนจ่ายทันใจ ไม่มีค่าธรรมเนียม</span>
               </label>
 
               <!-- โอนบัญชีธนาคาร -->
               <label 
                 class="flex flex-col items-center justify-center p-3.5 rounded-xl border-2 cursor-pointer transition-all text-center"
-                :class="formData.payment_method === 'transfer' ? 'border-primary bg-primary/10 shadow-sm' : 'border-base-200 hover:border-base-300'"
+                :class="formData.payment_method === 'transfer' ? 'border-indigo-500 bg-indigo-50/70 shadow-sm' : 'border-slate-200 hover:border-slate-300 bg-white'"
               >
                 <input type="radio" v-model="formData.payment_method" value="transfer" class="hidden" />
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mb-1 text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
                 </svg>
                 <span class="font-bold text-xs sm:text-sm text-slate-900">โอนผ่านธนาคาร</span>
-                <span class="text-[10px] text-gray-500 mt-0.5">กสิกรไทย / ไทยพาณิชย์</span>
+                <span class="text-[10px] text-slate-500 mt-0.5">กสิกรไทย / ไทยพาณิชย์</span>
               </label>
 
               <!-- ปลายทาง -->
               <label 
                 class="flex flex-col items-center justify-center p-3.5 rounded-xl border-2 cursor-pointer transition-all text-center"
-                :class="formData.payment_method === 'cod' ? 'border-primary bg-primary/10 shadow-sm' : 'border-base-200 hover:border-base-300'"
+                :class="formData.payment_method === 'cod' ? 'border-indigo-500 bg-indigo-50/70 shadow-sm' : 'border-slate-200 hover:border-slate-300 bg-white'"
               >
                 <input type="radio" v-model="formData.payment_method" value="cod" class="hidden" />
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mb-1 text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                 </svg>
                 <span class="font-bold text-xs sm:text-sm text-slate-900">เก็บเงินปลายทาง</span>
-                <span class="text-[10px] text-gray-500 mt-0.5">ชำระเงินเมื่อรับพัสดุ (COD)</span>
+                <span class="text-[10px] text-slate-500 mt-0.5">ชำระเงินเมื่อรับพัสดุ (COD)</span>
               </label>
             </div>
-          </div>
-
-          <div class="pt-4 border-t border-base-200 flex justify-between items-center">
-            <button @click="currentStep = 1" class="btn btn-ghost btn-sm text-gray-600">
-              ❮ กลับไปตะกร้า
-            </button>
-            <button @click="goToStep(3)" class="btn btn-primary text-black font-bold px-6">
-              ต่อไป: ชำระเงินและแนบสลิป ➔
-            </button>
           </div>
         </div>
 
 
         <!-- =================== STEP 3: ชำระเงิน & แนบสลิป & ตรวจสอบ =================== -->
-        <div v-else-if="currentStep === 3" class="bg-base-100 p-4 sm:p-6 rounded-2xl shadow-sm border border-base-300 space-y-5">
-          <div class="flex justify-between items-center border-b border-base-200 pb-3">
-            <h2 class="text-lg font-bold text-slate-900">ชำระเงินและแนบหลักฐาน</h2>
-            <button @click="currentStep = 2" class="text-xs text-gray-500 hover:text-slate-900">
+        <div v-else-if="currentStep === 3" class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+          <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
+            <h2 class="text-lg font-extrabold text-slate-900">ชำระเงินและแนบหลักฐาน</h2>
+            <button @click="currentStep = 2" class="btn-ctx-neutral text-xs px-3 py-1.5 rounded-lg">
               ❮ แก้ไขข้อมูลจัดส่ง
             </button>
           </div>
@@ -476,41 +469,41 @@ const submitOrder = async () => {
                 />
               </div>
               <p class="text-lg font-extrabold text-blue-900 mt-2.5">ยอดชำระ: ฿{{ finalTotal.toLocaleString() }}</p>
-              <div class="flex items-center gap-2 mt-1">
+              <div class="flex items-center gap-2 mt-1.5">
                 <span class="text-xs text-slate-600 font-mono">094-715-3616</span>
                 <button 
                   type="button" 
                   @click="copyPromptPayNumber('0947153616')" 
-                  class="btn btn-outline btn-xs font-semibold"
+                  class="btn-ctx-info px-3 py-1 rounded-lg text-xs"
                 >
                   คัดลอกเบอร์
                 </button>
               </div>
-              <p class="text-[11px] text-gray-500 mt-2">* เมื่อสแกนผ่านแอปธนาคาร ยอดเงิน ฿{{ finalTotal.toLocaleString() }} จะถูกระบุให้อัตโนมัติ</p>
+              <p class="text-[11px] text-slate-500 mt-2">* เมื่อสแกนผ่านแอปธนาคาร ยอดเงิน ฿{{ finalTotal.toLocaleString() }} จะถูกระบุให้อัตโนมัติ</p>
             </div>
           </div>
 
           <div v-else-if="formData.payment_method === 'transfer'" class="bg-emerald-50/70 border border-emerald-200 p-4 rounded-xl space-y-3">
             <span class="badge badge-success text-white font-bold text-xs mb-1">โอนเงินผ่านบัญชีธนาคาร</span>
             
-            <div class="bg-white p-3.5 rounded-xl border border-emerald-200 flex justify-between items-center">
+            <div class="bg-white p-3.5 rounded-xl border border-emerald-200 flex justify-between items-center gap-2">
               <div>
-                <p class="text-xs text-gray-500 font-medium">ธนาคารกสิกรไทย (KBANK)</p>
+                <p class="text-xs text-slate-500 font-medium">ธนาคารกสิกรไทย (KBANK)</p>
                 <p class="font-extrabold text-base text-slate-900 tracking-wider">123-4-56789-0</p>
                 <p class="text-xs text-slate-600">ชื่อบัญชี: บจก. แวนการ์ด ช็อป ไทยแลนด์</p>
               </div>
-              <button @click="copyAccountNumber('1234567890')" class="btn btn-outline btn-xs btn-primary font-semibold">
+              <button @click="copyAccountNumber('1234567890')" class="btn-ctx-info px-3 py-1.5 rounded-lg text-xs shrink-0">
                 คัดลอกเลขบัญชี
               </button>
             </div>
 
-            <div class="bg-white p-3.5 rounded-xl border border-emerald-200 flex justify-between items-center">
+            <div class="bg-white p-3.5 rounded-xl border border-emerald-200 flex justify-between items-center gap-2">
               <div>
-                <p class="text-xs text-gray-500 font-medium">ธนาคารไทยพาณิชย์ (SCB)</p>
+                <p class="text-xs text-slate-500 font-medium">ธนาคารไทยพาณิชย์ (SCB)</p>
                 <p class="font-extrabold text-base text-slate-900 tracking-wider">987-6-54321-0</p>
                 <p class="text-xs text-slate-600">ชื่อบัญชี: บจก. แวนการ์ด ช็อป ไทยแลนด์</p>
               </div>
-              <button @click="copyAccountNumber('9876543210')" class="btn btn-outline btn-xs btn-primary font-semibold">
+              <button @click="copyAccountNumber('9876543210')" class="btn-ctx-info px-3 py-1.5 rounded-lg text-xs shrink-0">
                 คัดลอกเลขบัญชี
               </button>
             </div>
@@ -523,7 +516,7 @@ const submitOrder = async () => {
           <div v-else class="bg-amber-50/70 border border-amber-200 p-4 rounded-xl text-center">
             <h3 class="font-bold text-sm text-slate-900 mt-1">เก็บเงินปลายทาง (COD)</h3>
             <p class="text-xs text-slate-600 mt-1">
-              เตรียมเงินสดจำนวน <span class="font-bold text-primary">฿{{ finalTotal.toLocaleString() }}</span> ให้พนักงานส่งพัสดุในวันจัดส่ง
+              เตรียมเงินสดจำนวน <span class="font-bold text-indigo-700">฿{{ finalTotal.toLocaleString() }}</span> ให้พนักงานส่งพัสดุในวันจัดส่ง
             </p>
           </div>
 
@@ -534,52 +527,38 @@ const submitOrder = async () => {
               type="file" 
               @change="handleFileChange" 
               accept=".png, .jpg, .jpeg" 
-              class="file-input file-input-bordered file-input-primary w-full text-xs sm:text-sm"
+              class="file-input file-input-bordered file-input-primary w-full text-xs sm:text-sm bg-white"
               required 
             />
 
             <!-- Preview สลิป -->
-            <div v-if="slipPreview" class="bg-base-200 p-3 rounded-xl flex items-center gap-4">
-              <img :src="slipPreview" alt="Slip Preview" class="h-24 w-auto object-contain rounded border border-base-300" />
+            <div v-if="slipPreview" class="bg-slate-50 p-3 rounded-xl flex items-center gap-4 border border-slate-200">
+              <img :src="slipPreview" alt="Slip Preview" class="h-24 w-auto object-contain rounded border border-slate-200" />
               <div>
                 <p class="text-xs font-bold text-emerald-700">✓ เลือกรูปสลิปเรียบร้อยแล้ว</p>
-                <p class="text-[11px] text-gray-500">กรุณาตรวจสอบยอดเงินและวันเวลาให้ถูกต้อง</p>
+                <p class="text-[11px] text-slate-500">กรุณาตรวจสอบยอดเงินและวันเวลาให้ถูกต้อง</p>
               </div>
             </div>
           </div>
 
           <!-- ข้อผิดพลาดถ้ามี -->
-          <div v-if="errorMessage" class="alert alert-error text-xs">
+          <div v-if="errorMessage" class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
             <span>{{ errorMessage }}</span>
           </div>
 
           <!-- สรุปข้อมูลจัดส่งย่อ -->
-          <div class="bg-base-200/60 p-3.5 rounded-xl text-xs space-y-1 text-slate-700">
-            <p><strong>ผู้รับ / โทร:</strong> {{ authStore.user?.username }} ({{ formData.phone }})</p>
+          <div class="bg-slate-50 p-3.5 rounded-xl text-xs space-y-1 text-slate-700 border border-slate-200">
+            <p><strong>ผู้รับ / โทร:</strong> {{ formData.full_name || authStore.user?.username }} ({{ formData.phone }})</p>
             <p><strong>ที่อยู่จัดส่ง:</strong> {{ formData.shipping_address }}</p>
-          </div>
-
-          <div class="pt-4 border-t border-base-200 flex justify-between items-center">
-            <button @click="currentStep = 2" class="btn btn-ghost btn-sm text-gray-600">
-              ❮ ย้อนกลับ
-            </button>
-            <button 
-              @click="submitOrder" 
-              class="btn btn-success text-slate-950 font-extrabold px-8 shadow-md"
-              :disabled="isSubmitting"
-            >
-              <span v-if="isSubmitting" class="loading loading-spinner"></span>
-              ยืนยันการสั่งซื้อ (฿{{ finalTotal.toLocaleString() }})
-            </button>
           </div>
         </div>
 
       </div>
 
-      <!-- ฝั่งขวา (1 col): สรุปคำสั่งซื้อ & คูปองส่วนลด -->
+      <!-- ฝั่งขวา (1 col): สรุปคำสั่งซื้อ & คูปองส่วนลด + ปุ่มดำเนินการหลัก (ปุ่มเดียวไม่ซ้ำซ้อน) -->
       <div class="space-y-4">
-        <div class="bg-base-100 p-5 rounded-2xl shadow-sm border border-base-300 space-y-4">
-          <h2 class="text-base font-bold text-slate-900 border-b border-base-200 pb-2.5">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4 sticky top-24">
+          <h2 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-2.5">
             สรุปรายการสั่งซื้อ
           </h2>
 
@@ -594,18 +573,18 @@ const submitOrder = async () => {
             </div>
           </div>
 
-          <!-- ช่องใส่คูปองส่วนลดตามในภาพ -->
-          <div class="pt-3 border-t border-base-200">
+          <!-- ช่องใส่คูปองส่วนลด -->
+          <div class="pt-3 border-t border-slate-100">
             <label class="label py-1"><span class="label-text text-xs font-semibold text-slate-700">ใช้คูปองส่วนลด</span></label>
             <div class="flex gap-2">
               <input 
                 type="text" 
                 v-model="couponCode" 
                 placeholder="กรอกโค้ด เช่น VG10" 
-                class="input input-bordered input-sm flex-1 text-xs uppercase"
+                class="input input-bordered input-sm flex-1 min-w-0 text-xs uppercase bg-white"
               />
-              <button @click="applyCoupon" class="btn btn-sm btn-primary text-black font-semibold">
-                ใช้
+              <button @click="applyCoupon" class="btn-ctx-primary px-4 py-1.5 rounded-lg text-xs shrink-0">
+                ใช้โค้ด
               </button>
             </div>
             <p v-if="couponMessage" class="text-[11px] text-emerald-600 mt-1 font-semibold">{{ couponMessage }}</p>
@@ -613,7 +592,7 @@ const submitOrder = async () => {
           </div>
 
           <!-- ตารางสรุปราคา -->
-          <div class="space-y-2 pt-3 border-t border-base-200 text-xs sm:text-sm">
+          <div class="space-y-2 pt-3 border-t border-slate-100 text-xs sm:text-sm">
             <div class="flex justify-between text-slate-600">
               <span>ยอดสินค้า ({{ cartStore.totalItems }} ชิ้น):</span>
               <span class="font-semibold text-slate-800">฿{{ cartStore.totalPrice.toLocaleString() }}</span>
@@ -630,30 +609,36 @@ const submitOrder = async () => {
               <span>-฿{{ appliedDiscount.toLocaleString() }}</span>
             </div>
 
-            <div class="flex justify-between text-base sm:text-lg font-extrabold text-primary pt-2 border-t border-base-200">
+            <div class="flex justify-between text-base sm:text-lg font-extrabold text-indigo-700 pt-2 border-t border-slate-100">
               <span>ยอดรวมสุทธิ:</span>
               <span>฿{{ finalTotal.toLocaleString() }}</span>
             </div>
           </div>
 
-          <!-- ปุ่ม Action -->
+          <!-- ปุ่ม Action หลักปุ่มเดียวตามขั้นตอนปัจจุบัน -->
           <button 
-            v-if="currentStep === 1" 
-            @click="goToStep(2)" 
-            class="btn btn-primary w-full text-black font-bold text-sm shadow"
-          >
-            ดำเนินการชำระเงิน ➔
-          </button>
-          <button 
-            v-else-if="currentStep === 2" 
+            v-if="currentStep === 2" 
             @click="goToStep(3)" 
-            class="btn btn-primary w-full text-black font-bold text-sm shadow"
+            class="btn-ctx-primary w-full py-3 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm"
           >
-            ต่อไป: ชำระเงินและแนบสลิป ➔
+            <span>ต่อไป: ชำระเงินและแนบสลิป</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
+          </button>
+
+          <button 
+            v-else-if="currentStep === 3" 
+            @click="submitOrder" 
+            :disabled="isSubmitting"
+            class="btn-ctx-success w-full py-3 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
+          >
+            <span v-if="isSubmitting" class="loading loading-spinner loading-xs"></span>
+            <span>ยืนยันการสั่งซื้อ (฿{{ finalTotal.toLocaleString() }})</span>
           </button>
         </div>
 
-        <div class="bg-base-100 p-4 rounded-xl border border-base-200 text-xs text-gray-500 space-y-1">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 text-xs text-slate-500 space-y-1">
           <p>ระบบชำระเงินปลอดภัย ได้มาตรฐาน</p>
           <p>จัดส่งสินค้าภายใน 1-3 วันทำการหลังยืนยันการชำระเงิน</p>
         </div>
@@ -662,7 +647,7 @@ const submitOrder = async () => {
     </div>
 
     <!-- =================== STEP 4: ชำระเงินเสร็จสิ้น (Success Screen) =================== -->
-    <div v-else class="max-w-xl mx-auto bg-base-100 p-6 sm:p-8 rounded-2xl shadow-lg border border-base-300 text-center space-y-5">
+    <div v-else class="max-w-xl mx-auto bg-white p-6 sm:p-8 rounded-2xl shadow-lg border border-slate-200 text-center space-y-5">
       <div class="w-16 h-16 sm:w-20 sm:h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl sm:text-4xl mx-auto shadow-inner">
         ✓
       </div>
@@ -670,31 +655,31 @@ const submitOrder = async () => {
       <div>
         <span class="badge badge-success text-white font-semibold text-xs mb-1">สั่งซื้อสำเร็จ</span>
         <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">ขอบคุณสำหรับคำสั่งซื้อ!</h2>
-        <p class="text-sm text-gray-500 mt-1">
-          คำสั่งซื้อหมายเลข <span class="font-bold text-primary font-mono text-base">#{{ createdOrderId }}</span> ถูกบันทึกเรียบร้อยแล้ว
+        <p class="text-sm text-slate-500 mt-1">
+          คำสั่งซื้อหมายเลข <span class="font-bold text-indigo-700 font-mono text-base">#{{ createdOrderId }}</span> ถูกบันทึกเรียบร้อยแล้ว
         </p>
       </div>
 
-      <div class="bg-base-200/70 p-4 rounded-xl text-left text-xs sm:text-sm space-y-2 border border-base-200">
+      <div class="bg-slate-50 p-4 rounded-xl text-left text-xs sm:text-sm space-y-2 border border-slate-200">
         <div class="flex justify-between">
-          <span class="text-gray-500">วิธีการชำระ:</span>
+          <span class="text-slate-500">วิธีการชำระ:</span>
           <span class="font-bold text-slate-800 uppercase">{{ formData.payment_method }}</span>
         </div>
         <div class="flex justify-between">
-          <span class="text-gray-500">ยอดชำระทั้งสิ้น:</span>
+          <span class="text-slate-500">ยอดชำระทั้งสิ้น:</span>
           <span class="font-bold text-emerald-600 text-base">฿{{ finalTotal.toLocaleString() }}</span>
         </div>
         <div class="flex justify-between">
-          <span class="text-gray-500">สถานะคำสั่งซื้อ:</span>
+          <span class="text-slate-500">สถานะคำสั่งซื้อ:</span>
           <span class="badge badge-warning text-black badge-sm font-semibold">รอตรวจสอบการชำระเงิน</span>
         </div>
       </div>
 
       <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
-        <router-link to="/my-orders" class="btn btn-primary text-white font-bold flex-1 shadow">
+        <router-link to="/my-orders" class="btn-ctx-primary py-2.5 px-4 rounded-xl text-sm flex-1 text-center">
           ติดตามคำสั่งซื้อของฉัน ➔
         </router-link>
-        <router-link to="/" class="btn btn-outline flex-1">
+        <router-link to="/" class="btn-ctx-neutral py-2.5 px-4 rounded-xl text-sm flex-1 text-center">
           กลับสู่หน้าแรก
         </router-link>
       </div>

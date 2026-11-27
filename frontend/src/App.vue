@@ -34,11 +34,33 @@ const goHome = () => {
 
 const selectFormat = (format) => {
   isMobileMenuOpen.value = false;
+  openDropdown.value = null;
   if (format) {
     router.push({ path: '/', query: { category: format } });
   } else {
     router.push({ path: '/' });
   }
+};
+
+// ==========================================
+// ควบคุม Dropdown ให้เสถียร ไม่หายเมื่อเลื่อนเมาส์ลงมาคลิก
+// ==========================================
+const openDropdown = ref(null);
+let dropdownCloseTimer = null;
+
+const openDropdownMenu = (key) => {
+  if (dropdownCloseTimer) {
+    clearTimeout(dropdownCloseTimer);
+    dropdownCloseTimer = null;
+  }
+  openDropdown.value = key;
+};
+
+const scheduleCloseDropdown = () => {
+  if (dropdownCloseTimer) clearTimeout(dropdownCloseTimer);
+  dropdownCloseTimer = setTimeout(() => {
+    openDropdown.value = null;
+  }, 150);
 };
 
 const handleLogout = () => {
@@ -168,10 +190,20 @@ watch(() => route.path, () => {
       <div class="p-4 flex-1 overflow-y-auto flex flex-col gap-4">
         
         <!-- ข้อมูลบัญชีผู้ใช้ หรือ ปุ่มเข้าสู่ระบบ/สมัครสมาชิก -->
-        <div v-if="authStore.isLoggedIn" class="bg-slate-50 p-3 rounded-2xl border border-slate-200">
-          <p class="text-[11px] text-slate-400 mb-0.5">บัญชีที่เข้าสู่ระบบ</p>
-          <p class="font-bold text-sm text-slate-800 truncate">{{ authStore.user?.username }}</p>
-        </div>
+        <router-link 
+          v-if="authStore.isLoggedIn" 
+          to="/profile" 
+          @click="isMobileMenuOpen = false"
+          class="bg-slate-50 hover:bg-indigo-50 p-3 rounded-2xl border border-slate-200 hover:border-indigo-300 transition-all block"
+        >
+          <div class="flex items-center justify-between">
+            <div class="min-w-0">
+              <p class="text-[11px] text-slate-400 mb-0.5">บัญชีที่เข้าสู่ระบบ (คลิกเพื่อแก้ไขโปรไฟล์)</p>
+              <p class="font-bold text-sm text-slate-800 truncate">{{ authStore.user?.username }}</p>
+            </div>
+            <span class="text-xs font-semibold text-indigo-600 shrink-0 ml-2">โปรไฟล์</span>
+          </div>
+        </router-link>
         <div v-else class="flex flex-col gap-2">
           <router-link 
             to="/register" 
@@ -353,8 +385,13 @@ watch(() => route.path, () => {
                 ทั้งหมด
               </button>
 
-              <!-- 2. เมนู "แวนการ์ด" (ดรอปดาวน์) -->
-              <div class="dropdown dropdown-hover relative">
+              <!-- 2. เมนู "แวนการ์ด" (ดรอปดาวน์พร้อมสะพานเชื่อม Hover ไม่ให้หลุด) -->
+              <div 
+                class="dropdown relative"
+                :class="{ 'dropdown-open': openDropdown === 'vanguard' }"
+                @mouseenter="openDropdownMenu('vanguard')"
+                @mouseleave="scheduleCloseDropdown"
+              >
                 <div 
                   tabindex="0" 
                   role="button" 
@@ -369,39 +406,47 @@ watch(() => route.path, () => {
                   </svg>
                 </div>
 
-                <!-- Dropdown Content: ทึบ 100% ไม่โปร่งใส ตัวหนังสือชัดเจน ไม่โดนภาพด้านหลังกลืน -->
+                <!-- Dropdown Content: ใช้ pt-2 เป็นสะพานเชื่อมเมาส์แทน mt-2 เพื่อไม่ให้หลุด hover -->
                 <div 
                   tabindex="0" 
-                  class="dropdown-content z-50 bg-white shadow-2xl rounded-2xl w-56 border border-slate-200 text-slate-800 mt-2 p-1.5 overflow-hidden"
+                  class="dropdown-content z-50 pt-2 left-0 top-full"
                 >
-                  <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-100 rounded-xl mb-1 flex justify-between items-center">
-                    <span class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">เลือก Format แวนการ์ด</span>
-                    <span class="badge badge-xs badge-neutral">Vanguard</span>
+                  <div class="bg-white shadow-2xl rounded-2xl w-56 border border-slate-200 text-slate-800 p-1.5 overflow-hidden">
+                    <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-100 rounded-xl mb-1 flex justify-between items-center">
+                      <span class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">เลือก Format แวนการ์ด</span>
+                      <span class="badge badge-xs badge-neutral">Vanguard</span>
+                    </div>
+                    <button 
+                      @click="selectFormat('แวนการ์ด')" 
+                      class="w-full text-left rounded-xl py-2 px-3 text-xs sm:text-sm font-medium transition-all flex items-center justify-between"
+                      :class="route.query.category === 'แวนการ์ด' ? 'bg-primary text-white font-bold shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'"
+                    >
+                      <span>แวนการ์ดทั้งหมด</span>
+                      <span v-if="route.query.category === 'แวนการ์ด'">✓</span>
+                    </button>
+                    <button 
+                      v-for="format in cardGamesStore.vanguardGame.formats" 
+                      :key="format"
+                      @click="selectFormat(format)" 
+                      class="w-full text-left rounded-xl py-2 px-3 text-xs sm:text-sm font-medium transition-all flex items-center justify-between"
+                      :class="route.query.category === format ? 'bg-primary text-white font-bold shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'"
+                    >
+                      <span>{{ format }}</span>
+                      <span v-if="route.query.category === format">✓</span>
+                    </button>
                   </div>
-                  <button 
-                    @click="selectFormat('แวนการ์ด')" 
-                    class="w-full text-left rounded-xl py-2 px-3 text-xs sm:text-sm font-medium transition-all flex items-center justify-between"
-                    :class="route.query.category === 'แวนการ์ด' ? 'bg-primary text-white font-bold shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'"
-                  >
-                    <span>แวนการ์ดทั้งหมด</span>
-                    <span v-if="route.query.category === 'แวนการ์ด'">✓</span>
-                  </button>
-                  <button 
-                    v-for="format in cardGamesStore.vanguardGame.formats" 
-                    :key="format"
-                    @click="selectFormat(format)" 
-                    class="w-full text-left rounded-xl py-2 px-3 text-xs sm:text-sm font-medium transition-all flex items-center justify-between"
-                    :class="route.query.category === format ? 'bg-primary text-white font-bold shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'"
-                  >
-                    <span>{{ format }}</span>
-                    <span v-if="route.query.category === format">✓</span>
-                  </button>
                 </div>
               </div>
 
               <!-- 3. การ์ดเกมอื่นๆ -->
               <template v-for="game in cardGamesStore.otherGames" :key="game.id">
-                <div v-if="game.formats && game.formats.length > 1" class="dropdown dropdown-hover relative">
+                <div 
+                  v-if="game.formats && game.formats.length > 1" 
+                  class="dropdown relative"
+                  :class="{ 'dropdown-open': openDropdown === game.name }"
+                  @mouseenter="openDropdownMenu(game.name)"
+                  @mouseleave="scheduleCloseDropdown"
+                >
                   <div 
                     tabindex="0" 
                     role="button" 
@@ -417,29 +462,31 @@ watch(() => route.path, () => {
                   </div>
                   <div 
                     tabindex="0" 
-                    class="dropdown-content z-50 bg-white shadow-2xl rounded-2xl w-56 border border-slate-200 text-slate-800 mt-2 p-1.5 overflow-hidden"
+                    class="dropdown-content z-50 pt-2 left-0 top-full"
                   >
-                    <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-100 rounded-xl mb-1">
-                      <span class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">{{ game.name }}</span>
+                    <div class="bg-white shadow-2xl rounded-2xl w-56 border border-slate-200 text-slate-800 p-1.5 overflow-hidden">
+                      <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-100 rounded-xl mb-1">
+                        <span class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">{{ game.name }}</span>
+                      </div>
+                      <button 
+                        @click="selectFormat(game.name)" 
+                        class="w-full text-left rounded-xl py-2 px-3 text-xs sm:text-sm font-medium transition-all flex items-center justify-between"
+                        :class="route.query.category === game.name ? 'bg-primary text-white font-bold shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'"
+                      >
+                        <span>ทั้งหมด ({{ game.name }})</span>
+                        <span v-if="route.query.category === game.name">✓</span>
+                      </button>
+                      <button 
+                        v-for="fmt in game.formats" 
+                        :key="fmt"
+                        @click="selectFormat(fmt)" 
+                        class="w-full text-left rounded-xl py-2 px-3 text-xs sm:text-sm font-medium transition-all flex items-center justify-between"
+                        :class="route.query.category === fmt ? 'bg-primary text-white font-bold shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'"
+                      >
+                        <span>{{ fmt }}</span>
+                        <span v-if="route.query.category === fmt">✓</span>
+                      </button>
                     </div>
-                    <button 
-                      @click="selectFormat(game.name)" 
-                      class="w-full text-left rounded-xl py-2 px-3 text-xs sm:text-sm font-medium transition-all flex items-center justify-between"
-                      :class="route.query.category === game.name ? 'bg-primary text-white font-bold shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'"
-                    >
-                      <span>ทั้งหมด ({{ game.name }})</span>
-                      <span v-if="route.query.category === game.name">✓</span>
-                    </button>
-                    <button 
-                      v-for="fmt in game.formats" 
-                      :key="fmt"
-                      @click="selectFormat(fmt)" 
-                      class="w-full text-left rounded-xl py-2 px-3 text-xs sm:text-sm font-medium transition-all flex items-center justify-between"
-                      :class="route.query.category === fmt ? 'bg-primary text-white font-bold shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'"
-                    >
-                      <span>{{ fmt }}</span>
-                      <span v-if="route.query.category === fmt">✓</span>
-                    </button>
                   </div>
                 </div>
 
@@ -512,13 +559,17 @@ watch(() => route.path, () => {
                   </router-link>
                 </template>
 
-                <!-- ชื่อผู้ใช้ -->
-                <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-full">
+                <!-- ชื่อผู้ใช้ (คลิกเพื่อเข้าหน้าโปรไฟล์ลูกค้า) -->
+                <router-link 
+                  to="/profile"
+                  title="จัดการโปรไฟล์และที่อยู่จัดส่ง"
+                  class="flex items-center gap-1.5 bg-slate-100 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 px-3 py-1.5 rounded-full transition-all group"
+                >
                   <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span class="text-xs font-semibold text-slate-700">
+                  <span class="text-xs font-semibold text-slate-700 group-hover:text-indigo-700">
                     {{ authStore.user?.username }}
                   </span>
-                </div>
+                </router-link>
 
                 <!-- ออกจากระบบ: แดง Hover กลายเป็นสีแดงตัวหนังสือขาว -->
                 <button 
