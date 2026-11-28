@@ -31,21 +31,22 @@ const banners = [
     subtitle: 'แหล่งรวมสินค้าแวนการ์ดครบวงจร ทั้งการ์ดแยกใบ บ็อกซ์บูสเตอร์ เด็คพร้อมเล่น และอุปกรณ์เสริม ครบทุก Format',
     badge: 'New Arrival & Rate JP',
     image: 'https://i.redd.it/dqhgb0wpjfgd1.jpg',
-    btnText: 'เลือกซื้อการ์ดหายาก',
-    highlight: 'เทียบราคา Yuyu-tei โปร่งใส'
+    btnText: 'เลือกซื้อการ์ด',
+    highlight: 'เทียบราคา Yuyu-tei '
   },
   {
     id: 3,
     title: 'CARDFIGHT!! VANGUARD OFFICIAL SHOP',
-    subtitle: 'แหล่งรวมสินค้าแวนการ์ดครบวงจร ทั้งการ์ดแยกใบ บ็อกซ์บูสเตอร์ เด็คพร้อมเล่น และอุปกรณ์เสริม ครบทุก Format',
+    subtitle: 'แหล่งรวมสินค้าแวนการ์ด ทั้งการ์ดแยกใบ บ็อกซ์บูสเตอร์ เด็คพร้อมเล่น และอุปกรณ์เสริม ครบทุก Format',
     badge: 'จัดส่งด่วน ทั่วไทย',
     image: 'https://images4.alphacoders.com/915/thumb-1920-915490.jpg',
     btnText: 'ช้อปเลยตอนนี้',
-    highlight: 'รับประกันของแท้ ปลอดภัย'
+    highlight: ''
   }
 ];
 
 const currentSlide = ref(0);
+const isBannerHovered = ref(false);
 let slideTimer = null;
 
 const nextSlide = () => {
@@ -56,27 +57,49 @@ const prevSlide = () => {
   currentSlide.value = (currentSlide.value - 1 + banners.length) % banners.length;
 };
 
-const goToSlide = (idx) => {
-  currentSlide.value = idx;
-  resetSlideTimer();
-};
-
 const startSlideTimer = () => {
+  if (slideTimer) clearInterval(slideTimer);
   slideTimer = setInterval(() => {
     nextSlide();
   }, 5000);
 };
 
 const resetSlideTimer = () => {
-  if (slideTimer) clearInterval(slideTimer);
-  startSlideTimer();
-};
-
-const pauseSlideTimer = () => {
   if (slideTimer) {
     clearInterval(slideTimer);
     slideTimer = null;
   }
+  if (!isBannerHovered.value) {
+    startSlideTimer();
+  }
+};
+
+const pauseSlideTimer = () => {
+  isBannerHovered.value = true;
+  if (slideTimer) {
+    clearInterval(slideTimer);
+    slideTimer = null;
+  }
+};
+
+const resumeSlideTimer = () => {
+  isBannerHovered.value = false;
+  resetSlideTimer();
+};
+
+const handlePrevSlide = () => {
+  prevSlide();
+  resetSlideTimer();
+};
+
+const handleNextSlide = () => {
+  nextSlide();
+  resetSlideTimer();
+};
+
+const goToSlide = (idx) => {
+  currentSlide.value = idx;
+  resetSlideTimer();
 };
 
 const addedProductId = ref(null);
@@ -285,17 +308,17 @@ onUnmounted(() => {
       v-if="!isBrowsing" 
       class="relative bg-slate-950 overflow-hidden border-b border-base-300 group select-none"
       @mouseenter="pauseSlideTimer"
-      @mouseleave="resetSlideTimer"
+      @mouseleave="resumeSlideTimer"
     >
       <!-- แถบเลื่อนภาพสไลด์แนวนอน (Slider Track) ที่เลื่อนด้วย transform translateX -->
       <div 
-        class="flex transition-transform duration-700 ease-in-out w-full"
+        class="flex transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] w-full will-change-transform"
         :style="{ transform: `translateX(-${currentSlide * 100}%)` }"
       >
         <div 
-          v-for="(banner, idx) in banners" 
+          v-for="banner in banners" 
           :key="banner.id"
-          class="w-full shrink-0 relative h-[250px] sm:h-[320px] md:h-[380px] lg:h-[420px] overflow-hidden bg-slate-950"
+          class="w-full shrink-0 relative h-[280px] sm:h-[340px] md:h-[400px] lg:h-[440px] overflow-hidden bg-slate-950"
         >
           <!-- รูปภาพแบนเนอร์: object-top เพื่อตรึงหัวและหน้าตาตัวละครไว้ด้านบน ไม่โดนตัดขอบ -->
           <img 
@@ -305,32 +328,37 @@ onUnmounted(() => {
           />
 
           <!-- Gradient Overlay บางเบาด้านล่าง เพื่อให้อ่านข้อความชัดเจนโดยไม่บดบังภาพ -->
-          <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end justify-center pb-6 sm:pb-8 px-4">
+          <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent flex items-end justify-center pb-12 sm:pb-16 px-11 sm:px-6">
             
-            <!-- ข้อความโปร่งใสแบบเดิม ไม่มีกรอบดำ -->
-            <div class="text-center px-4 max-w-3xl z-10">
-              <div class="mb-1.5">
-                <span class="badge badge-warning text-slate-950 font-bold text-xs sm:text-sm px-3 py-1 shadow-md">
+            <!-- ข้อความโปร่งใส -->
+            <div class="text-center px-1 sm:px-4 max-w-3xl z-10">
+              <div class="mb-1.5 sm:mb-2">
+                <span class="badge badge-warning text-slate-950 font-bold text-[11px] sm:text-sm px-2.5 sm:px-3 py-1 shadow-md">
                   {{ banner.badge }}
                 </span>
               </div>
 
-              <h1 class="text-xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight drop-shadow-lg leading-tight mb-1 sm:mb-2">
+              <h1 class="text-lg sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight drop-shadow-lg leading-tight mb-1.5 sm:mb-2">
                 {{ banner.title }}
               </h1>
 
-              <p class="text-gray-200 text-xs sm:text-sm md:text-base drop-shadow leading-relaxed max-w-2xl mx-auto mb-3 sm:mb-4">
+              <p class="text-gray-200 text-[11px] sm:text-sm md:text-base drop-shadow leading-relaxed max-w-2xl mx-auto mb-3 sm:mb-4 line-clamp-2 sm:line-clamp-none">
                 {{ banner.subtitle }}
               </p>
 
               <div class="flex flex-wrap justify-center gap-2 sm:gap-3">
-                <button @click="scrollToProducts" class="btn btn-primary btn-sm sm:btn-md text-slate-950 font-bold px-5 shadow-lg hover:scale-105 transition-transform">
+                <button 
+                  type="button"
+                  @click="scrollToProducts" 
+                  class="px-4 py-1.5 sm:px-5 sm:py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-indigo-950/40 border border-indigo-400/40 hover:scale-105 active:scale-95 transition-all duration-200"
+                >
                   {{ banner.btnText }}
                 </button>
                 <button 
                   v-if="authStore.isAdmin" 
+                  type="button"
                   @click="goToAddProduct" 
-                  class="btn btn-warning btn-sm sm:btn-md text-black font-bold shadow-lg hover:scale-105 transition-transform"
+                  class="px-4 py-1.5 sm:px-5 sm:py-2.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-bold shadow-lg shadow-black/30 hover:scale-105 active:scale-95 transition-all duration-200"
                 >
                   + เพิ่มสินค้าลงหน้าร้าน
                 </button>
@@ -341,32 +369,43 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- ปุ่มเลื่อนสไลด์ ย้อนกลับ (Previous) -->
-      <button 
-        @click="prevSlide(); resetSlideTimer();" 
-        class="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-20 btn btn-circle btn-sm sm:btn-md bg-black/40 hover:bg-black/75 border-none text-white opacity-70 group-hover:opacity-100 transition-opacity shadow-lg"
-        aria-label="Previous Slide"
-      >
-        ❮
-      </button>
+      <!-- ปุ่มเลื่อนสไลด์ ย้อนกลับ (Previous) - แยก wrapper จัดกึ่งกลางไม่ให้ transform active ตีกัน -->
+      <div class="absolute left-2 sm:left-5 top-1/2 -translate-y-1/2 z-30">
+        <button 
+          type="button"
+          @click="handlePrevSlide" 
+          class="w-8 h-8 sm:w-11 sm:h-11 rounded-full flex items-center justify-center bg-slate-950/55 backdrop-blur-md border border-white/25 text-white shadow-lg opacity-85 group-hover:opacity-100 hover:bg-white hover:text-slate-900 hover:border-white hover:scale-105 active:scale-95 transition-all duration-300 ease-out cursor-pointer focus:outline-none"
+          aria-label="Previous Slide"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+      </div>
 
-      <!-- ปุ่มเลื่อนสไลด์ ถัดไป (Next) -->
-      <button 
-        @click="nextSlide(); resetSlideTimer();" 
-        class="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-20 btn btn-circle btn-sm sm:btn-md bg-black/40 hover:bg-black/75 border-none text-white opacity-70 group-hover:opacity-100 transition-opacity shadow-lg"
-        aria-label="Next Slide"
-      >
-        ❯
-      </button>
+      <!-- ปุ่มเลื่อนสไลด์ ถัดไป (Next) - แยก wrapper จัดกึ่งกลางไม่ให้ transform active ตีกัน -->
+      <div class="absolute right-2 sm:right-5 top-1/2 -translate-y-1/2 z-30">
+        <button 
+          type="button"
+          @click="handleNextSlide" 
+          class="w-8 h-8 sm:w-11 sm:h-11 rounded-full flex items-center justify-center bg-slate-950/55 backdrop-blur-md border border-white/25 text-white shadow-lg opacity-85 group-hover:opacity-100 hover:bg-white hover:text-slate-900 hover:border-white hover:scale-105 active:scale-95 transition-all duration-300 ease-out cursor-pointer focus:outline-none"
+          aria-label="Next Slide"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
 
       <!-- จุดบอกตำแหน่งสไลด์ (Dots Indicator) -->
-      <div class="absolute bottom-2.5 sm:bottom-3 left-0 right-0 z-20 flex justify-center gap-2">
+      <div class="absolute bottom-7 sm:bottom-8 left-0 right-0 z-20 flex justify-center gap-2">
         <button 
           v-for="(banner, idx) in banners" 
           :key="banner.id"
+          type="button"
           @click="goToSlide(idx)"
-          class="h-1.5 sm:h-2 rounded-full transition-all duration-300 focus:outline-none"
-          :class="currentSlide === idx ? 'w-7 sm:w-9 bg-primary' : 'w-2 sm:w-2.5 bg-white/50 hover:bg-white/80'"
+          class="h-1.5 sm:h-2 rounded-full transition-all duration-300 ease-out focus:outline-none cursor-pointer"
+          :class="currentSlide === idx ? 'w-7 sm:w-9 bg-indigo-400 shadow-sm' : 'w-2 sm:w-2.5 bg-white/50 hover:bg-white/85'"
           :aria-label="`Slide ${idx + 1}`"
         ></button>
       </div>

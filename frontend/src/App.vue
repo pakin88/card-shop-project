@@ -263,101 +263,134 @@ watch(() => cartStore.totalItems, (newVal, oldVal) => {
           </router-link>
         </div>
 
-        <div class="divider my-0 text-[11px] font-bold text-slate-400 uppercase tracking-wider">หมวดหมู่สินค้า</div>
+        <div class="border-t border-slate-100 pt-3">
+          <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2 mb-2">หมวดหมู่สินค้า</p>
 
-        <!-- รายการหมวดหมู่การ์ดเกม -->
-        <ul class="menu menu-sm bg-transparent w-full p-0 gap-1 text-slate-700 font-medium">
-          <li>
+          <!-- รายการหมวดหมู่การ์ดเกม (ใช้ Flex Layout ชัดเจน ไม่ซ้อนทับกัน) -->
+          <div class="flex flex-col gap-1">
             <button 
               @click="selectFormat(null)" 
-              class="rounded-xl py-2"
-              :class="!route.query.category && route.path === '/' ? 'active bg-slate-900 text-white font-bold' : ''"
+              class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition-all"
+              :class="!route.query.category && route.path === '/' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
-              หน้าแรก / ทั้งหมด
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+              <span class="flex-1 truncate">หน้าแรก / ทั้งหมด</span>
             </button>
-          </li>
-          
-          <li class="menu-title text-[11px] font-bold text-slate-400 uppercase tracking-wider pt-2">การ์ดแวนการ์ด</li>
-          <li>
+            
+            <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2 pt-3 pb-1">การ์ดแวนการ์ด</p>
             <button 
               @click="selectFormat('แวนการ์ด')" 
-              class="rounded-xl py-2"
-              :class="route.query.category === 'แวนการ์ด' ? 'active bg-slate-900 text-white font-bold' : ''"
+              class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition-all"
+              :class="route.query.category === 'แวนการ์ด' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'"
             >
-              แวนการ์ดทั้งหมด
+              <span class="w-2 h-2 rounded-full shrink-0" :class="route.query.category === 'แวนการ์ด' ? 'bg-indigo-400' : 'bg-slate-300'"></span>
+              <span class="flex-1 truncate">แวนการ์ดทั้งหมด</span>
             </button>
-          </li>
-          <li v-for="format in cardGamesStore.vanguardGame.formats" :key="format">
             <button 
+              v-for="format in cardGamesStore.vanguardGame.formats" 
+              :key="format"
               @click="selectFormat(format)" 
-              class="rounded-xl py-2"
-              :class="route.query.category === format ? 'active bg-slate-900 text-white font-bold' : ''"
+              class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition-all"
+              :class="route.query.category === format ? 'bg-slate-900 text-white font-semibold shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
-              {{ format }}
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+              <span class="flex-1 truncate">{{ format }}</span>
             </button>
-          </li>
 
-          <!-- การ์ดเกมอื่นๆ -->
-          <template v-if="cardGamesStore.otherGames.length > 0">
-            <li class="menu-title text-[11px] font-bold text-slate-400 uppercase tracking-wider pt-2">การ์ดเกมอื่นๆ</li>
-            <template v-for="game in cardGamesStore.otherGames" :key="game.id">
-              <li>
+            <!-- การ์ดเกมอื่นๆ -->
+            <template v-if="cardGamesStore.otherGames.length > 0">
+              <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2 pt-3 pb-1">การ์ดเกมอื่นๆ</p>
+              <template v-for="game in cardGamesStore.otherGames" :key="game.id">
                 <button 
                   @click="selectFormat(game.name)" 
-                  class="rounded-xl py-2"
-                  :class="route.query.category === game.name ? 'active bg-slate-900 text-white font-bold' : ''"
+                  class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition-all"
+                  :class="route.query.category === game.name ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'"
                 >
-                  {{ game.name }} (ทั้งหมด)
+                  <span class="w-2 h-2 rounded-full shrink-0" :class="route.query.category === game.name ? 'bg-indigo-400' : 'bg-slate-300'"></span>
+                  <span class="flex-1 truncate">{{ game.name }} (ทั้งหมด)</span>
                 </button>
-              </li>
-              <li v-for="fmt in game.formats" :key="fmt">
-                <button 
-                  v-if="fmt !== game.name" 
-                  @click="selectFormat(fmt)" 
-                  class="pl-6 rounded-xl py-1.5"
-                  :class="route.query.category === fmt ? 'active bg-slate-900 text-white font-bold' : ''"
-                >
-                  - {{ fmt }}
-                </button>
-              </li>
+                <template v-for="fmt in game.formats" :key="fmt">
+                  <button 
+                    v-if="fmt !== game.name" 
+                    @click="selectFormat(fmt)" 
+                    class="w-full flex items-center gap-2.5 pl-8 pr-3.5 py-2 rounded-xl text-xs font-medium text-left transition-all"
+                    :class="route.query.category === fmt ? 'bg-slate-900 text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-300 shrink-0"></span>
+                    <span class="flex-1 truncate">{{ fmt }}</span>
+                  </button>
+                </template>
+              </template>
             </template>
-          </template>
-        </ul>
+          </div>
+        </div>
 
-        <template v-if="authStore.isLoggedIn">
-          <div class="divider my-0 text-[11px] font-bold text-slate-400 uppercase tracking-wider">เมนูผู้ใช้งาน</div>
-          <ul class="menu menu-sm bg-transparent w-full p-0 gap-1 text-slate-700 font-medium">
-            <li v-if="!authStore.isAdmin">
-              <router-link to="/my-orders" @click="isMobileMenuOpen = false" class="btn-ctx-info rounded-xl py-2">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
-                ประวัติการสั่งซื้อ
-              </router-link>
-            </li>
+        <div v-if="!authStore.isAdmin || authStore.isLoggedIn" class="border-t border-slate-100 pt-3">
+          <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2 mb-2">เมนูผู้ใช้งาน</p>
+          <div class="flex flex-col gap-2">
+            <router-link 
+              v-if="!authStore.isAdmin" 
+              to="/cart" 
+              @click="isMobileMenuOpen = false" 
+              class="btn-ctx-primary w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm"
+            >
+              <div class="flex items-center gap-2.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
+                <span>ตะกร้าสินค้า</span>
+              </div>
+              <span v-if="cartStore.totalItems > 0" class="badge badge-sm bg-rose-500 border-none text-white font-bold">
+                {{ cartStore.totalItems }}
+              </span>
+            </router-link>
+
+            <router-link 
+              v-if="authStore.isLoggedIn && !authStore.isAdmin" 
+              to="/my-orders" 
+              @click="isMobileMenuOpen = false" 
+              class="btn-ctx-info w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+              <span>ประวัติการสั่งซื้อ</span>
+            </router-link>
+
+            <router-link 
+              v-if="authStore.isLoggedIn" 
+              to="/profile" 
+              @click="isMobileMenuOpen = false" 
+              class="btn-ctx-neutral w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+              <span>โปรไฟล์ของฉัน</span>
+            </router-link>
             
-            <template v-if="authStore.isAdmin">
-              <li>
-                <router-link to="/admin/dashboard" @click="isMobileMenuOpen = false" class="btn-ctx-indigo rounded-xl py-2">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
-                  แดชบอร์ดร้านค้า (Admin)
-                </router-link>
-              </li>
-              <li>
-                <router-link to="/admin/orders" @click="isMobileMenuOpen = false" class="btn-ctx-warning rounded-xl py-2">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
-                  จัดการออเดอร์ (Admin)
-                </router-link>
-              </li>
-              <li>
-                <router-link to="/admin/products" @click="isMobileMenuOpen = false" class="btn-ctx-success rounded-xl py-2">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
-                  จัดการสินค้า (Admin)
-                </router-link>
-              </li>
+            <template v-if="authStore.isLoggedIn && authStore.isAdmin">
+              <router-link 
+                to="/admin/dashboard" 
+                @click="isMobileMenuOpen = false" 
+                class="btn-ctx-indigo w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+                <span>แดชบอร์ดร้านค้า (Admin)</span>
+              </router-link>
+              <router-link 
+                to="/admin/orders" 
+                @click="isMobileMenuOpen = false" 
+                class="btn-ctx-warning w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+                <span>จัดการออเดอร์ (Admin)</span>
+              </router-link>
+              <router-link 
+                to="/admin/products" 
+                @click="isMobileMenuOpen = false" 
+                class="btn-ctx-success w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                <span>จัดการสินค้า (Admin)</span>
+              </router-link>
             </template>
-          </ul>
-        </template>
+          </div>
+        </div>
       </div>
 
       <!-- ปุ่มออกจากระบบ (อยู่ล่างสุดของเมนู) -->
@@ -643,7 +676,7 @@ watch(() => cartStore.totalItems, (newVal, oldVal) => {
     </header>
 
     <!-- เนื้อหาของแต่ละหน้า -->
-    <main class="flex-grow">
+    <main class="flex-grow pb-20 sm:pb-6">
       <router-view />
     </main>
 
@@ -692,15 +725,36 @@ watch(() => cartStore.totalItems, (newVal, oldVal) => {
       </div>
     </footer>
 
-    <!-- ปุ่มตะกร้าสินค้าลอยมุมซ้ายล่างจอ (Floating Action Button + Animation) -->
+    <!-- ปุ่มตะกร้าสินค้าลอยมุมขวาล่างจอ (Floating Action Button + Animation) -->
     <div 
       v-if="showFloatingCart"
-      class="fixed bottom-5 left-5 sm:bottom-7 sm:left-7 z-40 flex items-center gap-3 pointer-events-none"
+      class="fixed bottom-4 right-4 sm:bottom-7 sm:right-7 z-40 flex items-center justify-end gap-3 pointer-events-none"
     >
+      <!-- แถบแจ้งเตือนเด้งอัตโนมัติทางซ้ายของปุ่มเมื่อกดเพิ่มสินค้าลงตะกร้า -->
+      <transition
+        enter-active-class="transition-all duration-300 ease-out"
+        enter-from-class="opacity-0 translate-x-3 scale-95"
+        enter-to-class="opacity-100 translate-x-0 scale-100"
+        leave-active-class="transition-all duration-200 ease-in"
+        leave-from-class="opacity-100 translate-x-0 scale-100"
+        leave-to-class="opacity-0 translate-x-2 scale-95"
+      >
+        <router-link
+          v-if="showCartToast"
+          to="/cart"
+          class="pointer-events-auto flex items-center gap-2 bg-white/95 backdrop-blur-md border border-indigo-200 text-slate-800 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full shadow-xl text-xs sm:text-sm font-semibold hover:border-indigo-400 transition-colors max-w-[calc(100vw-6rem)]"
+        >
+          <span class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-emerald-500 animate-ping shrink-0"></span>
+          <span class="truncate">เพิ่มลงตะกร้าแล้ว</span>
+          <span class="text-indigo-700 font-extrabold shrink-0">฿{{ cartStore.totalPrice.toLocaleString() }}</span>
+          <span class="text-[11px] text-indigo-600 underline shrink-0">ดูตะกร้า</span>
+        </router-link>
+      </transition>
+
       <router-link
         to="/cart"
         aria-label="เปิดตะกร้าสินค้า"
-        class="pointer-events-auto relative group flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-indigo-600 to-primary text-white shadow-xl shadow-indigo-500/30 border-2 border-white/80 hover:scale-110 hover:shadow-2xl hover:shadow-indigo-500/45 active:scale-95 transition-all duration-300"
+        class="pointer-events-auto relative group flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-indigo-600 to-primary text-white shadow-xl shadow-indigo-500/30 border-2 border-white/80 hover:scale-110 hover:shadow-2xl hover:shadow-indigo-500/45 active:scale-95 transition-all duration-300 shrink-0"
         :class="{ 'animate-cart-pop': isCartBouncing }"
       >
         <!-- วงคลื่น Ripple เมื่อมีการเพิ่มสินค้า -->
@@ -722,10 +776,10 @@ watch(() => cartStore.totalItems, (newVal, oldVal) => {
           {{ cartStore.totalItems }}
         </span>
 
-        <!-- แถบข้อความลอยเมื่อ Hover (Desktop) -->
+        <!-- แถบข้อความลอยเมื่อ Hover (Desktop) แสดงด้านซ้ายของปุ่ม -->
         <div 
           v-if="!showCartToast"
-          class="hidden sm:flex items-center gap-2 absolute left-full ml-3 px-3.5 py-2 rounded-full bg-slate-900/95 text-white text-xs font-semibold whitespace-nowrap shadow-lg opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 pointer-events-none"
+          class="hidden sm:flex items-center gap-2 absolute right-full mr-3 px-3.5 py-2 rounded-full bg-slate-900/95 text-white text-xs font-semibold whitespace-nowrap shadow-lg opacity-0 translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 pointer-events-none"
         >
           <span>ตะกร้าสินค้า</span>
           <span v-if="cartStore.totalItems > 0" class="text-indigo-300 font-bold">
@@ -733,27 +787,6 @@ watch(() => cartStore.totalItems, (newVal, oldVal) => {
           </span>
         </div>
       </router-link>
-
-      <!-- แถบแจ้งเตือนเด้งอัตโนมัติเมื่อกดเพิ่มสินค้าลงตะกร้า -->
-      <transition
-        enter-active-class="transition-all duration-300 ease-out"
-        enter-from-class="opacity-0 -translate-x-3 scale-95"
-        enter-to-class="opacity-100 translate-x-0 scale-100"
-        leave-active-class="transition-all duration-200 ease-in"
-        leave-from-class="opacity-100 translate-x-0 scale-100"
-        leave-to-class="opacity-0 -translate-x-2 scale-95"
-      >
-        <router-link
-          v-if="showCartToast"
-          to="/cart"
-          class="pointer-events-auto flex items-center gap-2.5 bg-white/95 backdrop-blur-md border border-indigo-200 text-slate-800 px-4 py-2.5 rounded-full shadow-xl text-xs sm:text-sm font-semibold hover:border-indigo-400 transition-colors"
-        >
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
-          <span>เพิ่มลงตะกร้าแล้ว</span>
-          <span class="text-indigo-700 font-extrabold">฿{{ cartStore.totalPrice.toLocaleString() }}</span>
-          <span class="text-[11px] text-indigo-600 underline ml-1">ดูตะกร้า</span>
-        </router-link>
-      </transition>
     </div>
   </div>
 </template>

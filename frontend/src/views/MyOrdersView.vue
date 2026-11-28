@@ -210,14 +210,14 @@ onMounted(() => {
         </p>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button @click="fetchMyOrders" class="btn btn-outline btn-sm gap-1" :disabled="loading">
+      <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <button @click="fetchMyOrders" class="btn-ctx-neutral text-xs sm:text-sm px-3.5 py-2 rounded-xl flex items-center gap-1.5 flex-1 sm:flex-initial justify-center" :disabled="loading">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
-          รีเฟรชข้อมูล
+          <span>รีเฟรชข้อมูล</span>
         </button>
-        <router-link to="/" class="btn btn-primary btn-sm text-white font-semibold">
+        <router-link to="/" class="btn-ctx-primary text-xs sm:text-sm px-4 py-2 rounded-xl flex-1 sm:flex-initial text-center">
           ช้อปการ์ดเพิ่ม
         </router-link>
       </div>
@@ -315,71 +315,71 @@ onMounted(() => {
             </div>
           </div>
 
-          <!-- 1. แถบสถานะการจัดส่ง (Step Timeline แนวนอนตามในภาพ) -->
-          <div class="bg-base-200/50 p-4 sm:p-6 rounded-xl border border-base-200">
-            <div class="flex items-center justify-between max-w-xl mx-auto relative">
+          <!-- 1. แถบสถานะการจัดส่ง (Step Timeline แนวนอน ปรับให้รองรับหน้าจอมือถือแคบได้ไม่ล้น) -->
+          <div class="bg-base-200/50 p-3 sm:p-6 rounded-xl border border-base-200">
+            <div class="flex items-start justify-between max-w-xl mx-auto relative">
               
               <!-- จุดที่ 1: ชำระเงินสำเร็จ -->
-              <div class="flex flex-col items-center text-center z-10 w-24">
+              <div class="flex flex-col items-center text-center z-10 flex-1 min-w-0 px-0.5">
                 <div 
                   class="w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs font-bold shadow transition-all"
                   :class="getOrderStatusStep(selectedOrder.status) >= 1 ? 'bg-success text-white ring-4 ring-success/20' : 'bg-base-300 text-gray-400'"
                 >
                   ✓
                 </div>
-                <span class="text-[11px] sm:text-xs font-bold text-slate-900 mt-2">ชำระเงินแล้ว</span>
-                <span class="text-[9px] sm:text-[10px] text-gray-400 leading-tight mt-0.5">
+                <span class="text-[10px] sm:text-xs font-bold text-slate-900 mt-1.5 leading-tight">ชำระเงินแล้ว</span>
+                <span class="text-[9px] sm:text-[10px] text-gray-400 leading-tight mt-0.5 hidden sm:block">
                   {{ formatThaiTime(selectedOrder.created_at) }}
                 </span>
               </div>
 
               <!-- เส้นคั่น 1 -> 2 -->
-              <div class="flex-1 h-1 mx-1 sm:mx-2 -mt-7 transition-all" :class="getOrderStatusStep(selectedOrder.status) >= 2 ? 'bg-success' : 'bg-base-300'"></div>
+              <div class="w-4 sm:flex-1 h-1 mt-3 sm:mt-4 transition-all shrink-0" :class="getOrderStatusStep(selectedOrder.status) >= 2 ? 'bg-success' : 'bg-base-300'"></div>
 
               <!-- จุดที่ 2: กำลังจัดเตรียมสินค้า -->
-              <div class="flex flex-col items-center text-center z-10 w-24">
+              <div class="flex flex-col items-center text-center z-10 flex-1 min-w-0 px-0.5">
                 <div 
                   class="w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs font-bold shadow transition-all"
                   :class="getOrderStatusStep(selectedOrder.status) >= 2 ? 'bg-success text-white ring-4 ring-success/20' : 'bg-base-300 text-gray-400'"
                 >
                   2
                 </div>
-                <span class="text-[11px] sm:text-xs font-bold text-slate-900 mt-2">เตรียมสินค้า</span>
-                <span class="text-[9px] sm:text-[10px] text-gray-400 leading-tight mt-0.5">แพ็คกันกระแทก</span>
+                <span class="text-[10px] sm:text-xs font-bold text-slate-900 mt-1.5 leading-tight">เตรียมสินค้า</span>
+                <span class="text-[9px] sm:text-[10px] text-gray-400 leading-tight mt-0.5 hidden sm:block">แพ็คกันกระแทก</span>
               </div>
 
               <!-- เส้นคั่น 2 -> 3 -->
-              <div class="flex-1 h-1 mx-1 sm:mx-2 -mt-7 transition-all" :class="getOrderStatusStep(selectedOrder.status) >= 3 ? 'bg-success' : 'bg-base-300'"></div>
+              <div class="w-4 sm:flex-1 h-1 mt-3 sm:mt-4 transition-all shrink-0" :class="getOrderStatusStep(selectedOrder.status) >= 3 ? 'bg-success' : 'bg-base-300'"></div>
 
               <!-- จุดที่ 3: จัดส่งแล้ว -->
-              <div class="flex flex-col items-center text-center z-10 w-24">
+              <div class="flex flex-col items-center text-center z-10 flex-1 min-w-0 px-0.5">
                 <div 
                   class="w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs font-bold shadow transition-all"
                   :class="getOrderStatusStep(selectedOrder.status) >= 3 ? 'bg-success text-white ring-4 ring-success/20' : 'bg-base-300 text-gray-400'"
                 >
                   3
                 </div>
-                <span class="text-[11px] sm:text-xs font-bold text-slate-900 mt-2">จัดส่งแล้ว</span>
-                <span class="text-[9px] sm:text-[10px] text-emerald-600 font-semibold leading-tight mt-0.5">
+                <span class="text-[10px] sm:text-xs font-bold text-slate-900 mt-1.5 leading-tight">จัดส่งแล้ว</span>
+                <span class="text-[9px] sm:text-[10px] text-emerald-600 font-semibold leading-tight mt-0.5 hidden sm:block">
                   {{ selectedOrder.tracking_number ? 'ขนส่งรับแล้ว' : 'รอเลขพัสดุ' }}
                 </span>
               </div>
 
               <!-- เส้นคั่น 3 -> 4 -->
-              <div class="flex-1 h-1 mx-1 sm:mx-2 -mt-7 transition-all" :class="getOrderStatusStep(selectedOrder.status) >= 4 ? 'bg-success' : 'bg-base-300'"></div>
+              <div class="w-4 sm:flex-1 h-1 mt-3 sm:mt-4 transition-all shrink-0" :class="getOrderStatusStep(selectedOrder.status) >= 4 ? 'bg-success' : 'bg-base-300'"></div>
 
               <!-- จุดที่ 4: สำเร็จ -->
-              <div class="flex flex-col items-center text-center z-10 w-24">
+              <div class="flex flex-col items-center text-center z-10 flex-1 min-w-0 px-0.5">
                 <div 
                   class="w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs font-bold shadow transition-all"
                   :class="getOrderStatusStep(selectedOrder.status) >= 4 ? 'bg-success text-white ring-4 ring-success/20' : 'bg-base-300 text-gray-400'"
                 >
                   {{ getOrderStatusStep(selectedOrder.status) >= 4 ? '✓' : '4' }}
                 </div>
-                <span class="text-[11px] sm:text-xs font-bold text-slate-900 mt-2">
-                  {{ getOrderStatusStep(selectedOrder.status) >= 4 ? 'ได้รับสินค้าแล้ว' : 'สำเร็จ' }}
+                <span class="text-[10px] sm:text-xs font-bold text-slate-900 mt-1.5 leading-tight">
+                  {{ getOrderStatusStep(selectedOrder.status) >= 4 ? 'ได้รับแล้ว' : 'สำเร็จ' }}
                 </span>
-                <span class="text-[9px] sm:text-[10px] leading-tight mt-0.5" :class="getOrderStatusStep(selectedOrder.status) >= 4 ? 'text-emerald-600 font-semibold' : 'text-gray-400'">
+                <span class="text-[9px] sm:text-[10px] leading-tight mt-0.5 hidden sm:block" :class="getOrderStatusStep(selectedOrder.status) >= 4 ? 'text-emerald-600 font-semibold' : 'text-gray-400'">
                   {{ getOrderStatusStep(selectedOrder.status) >= 4 ? 'คำสั่งซื้อเสร็จสมบูรณ์' : getEstimatedDeliveryDate(selectedOrder.created_at) }}
                 </span>
               </div>

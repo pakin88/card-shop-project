@@ -34,51 +34,51 @@ const handleRegister = async () => {
 </script>
 
 <template>
-  <div class="flex justify-center items-center mt-10 mb-10">
-    <div class="card w-96 bg-base-100 shadow-xl border border-base-200">
-      <div class="card-body">
-        <h2 class="card-title justify-center text-2xl font-bold mb-4">สมัครสมาชิกใหม่</h2>
+  <div class="flex justify-center items-center px-4 py-8 sm:py-12">
+    <div class="card w-full max-w-md bg-white shadow-xl border border-slate-200 rounded-2xl">
+      <div class="card-body p-5 sm:p-8">
+        <h2 class="card-title justify-center text-2xl font-extrabold text-slate-900 mb-4">สมัครสมาชิกใหม่</h2>
 
         <form @submit.prevent="handleRegister">
           <div class="form-control w-full">
-            <label class="label"><span class="label-text">ชื่อผู้ใช้ (Username) *</span></label>
-            <input type="text" v-model="formData.username" class="input input-bordered w-full" required />
+            <label class="label py-1"><span class="label-text font-semibold text-slate-700">ชื่อผู้ใช้ (Username) *</span></label>
+            <input type="text" v-model="formData.username" class="input input-bordered w-full bg-white" required />
           </div>
 
           <div class="form-control w-full mt-2">
-            <label class="label"><span class="label-text">อีเมล *</span></label>
-            <input type="email" v-model="formData.email" class="input input-bordered w-full" required />
+            <label class="label py-1"><span class="label-text font-semibold text-slate-700">อีเมล *</span></label>
+            <input type="email" v-model="formData.email" class="input input-bordered w-full bg-white" required />
           </div>
 
           <div class="form-control w-full mt-2">
-            <label class="label"><span class="label-text">รหัสผ่าน *</span></label>
-            <input type="password" v-model="formData.password" class="input input-bordered w-full" required />
+            <label class="label py-1"><span class="label-text font-semibold text-slate-700">รหัสผ่าน *</span></label>
+            <input type="password" v-model="formData.password" class="input input-bordered w-full bg-white" required />
           </div>
 
           <div class="form-control w-full mt-2">
-            <label class="label"><span class="label-text">ชื่อ-นามสกุล</span></label>
-            <input type="text" v-model="formData.full_name" class="input input-bordered w-full" />
+            <label class="label py-1"><span class="label-text font-semibold text-slate-700">ชื่อ-นามสกุล</span></label>
+            <input type="text" v-model="formData.full_name" class="input input-bordered w-full bg-white" />
           </div>
 
           <div class="form-control w-full mt-2">
-            <label class="label"><span class="label-text">เบอร์โทรศัพท์</span></label>
-            <input type="text" v-model="formData.phone" class="input input-bordered w-full" />
+            <label class="label py-1"><span class="label-text font-semibold text-slate-700">เบอร์โทรศัพท์</span></label>
+            <input type="text" v-model="formData.phone" class="input input-bordered w-full bg-white" />
           </div>
 
-          <div v-if="errorMessage" class="text-error text-sm mt-3 text-center">
+          <div v-if="errorMessage" class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs sm:text-sm mt-3 text-center font-medium">
             {{ errorMessage }}
           </div>
 
           <div class="card-actions justify-center mt-6">
-            <button type="submit" class="btn btn-primary w-full text-black" :disabled="isSubmitting">
-              <span v-if="isSubmitting" class="loading loading-spinner"></span>
-              สมัครสมาชิก
+            <button type="submit" class="btn-ctx-primary w-full py-2.5 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2" :disabled="isSubmitting">
+              <span v-if="isSubmitting" class="loading loading-spinner loading-xs"></span>
+              <span>สมัครสมาชิก</span>
             </button>
           </div>
         </form>
         
-        <div class="text-center mt-4 text-sm">
-          มีบัญชีอยู่แล้ว? <router-link to="/login" class="text-primary hover:underline">เข้าสู่ระบบที่นี่</router-link>
+        <div class="text-center mt-4 text-xs sm:text-sm text-slate-500">
+          มีบัญชีอยู่แล้ว? <router-link to="/login" class="text-indigo-600 font-semibold hover:underline">เข้าสู่ระบบที่นี่</router-link>
         </div>
       </div>
     </div>

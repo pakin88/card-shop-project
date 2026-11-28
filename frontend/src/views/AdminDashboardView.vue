@@ -175,7 +175,9 @@ const getStatusBadge = (status) => {
   switch (status) {
     case 'pending': return { text: 'รอตรวจสอบ', class: 'badge-warning text-black' };
     case 'paid': return { text: 'ชำระแล้ว (รอจัดส่ง)', class: 'badge-info text-black' };
-    case 'shipped': return { text: 'จัดส่งแล้ว', class: 'badge-success text-white' };
+    case 'shipped': return { text: 'จัดส่งแล้ว', class: 'bg-sky-600 text-white border-none' };
+    case 'delivered':
+    case 'completed': return { text: 'สำเร็จแล้ว', class: 'bg-emerald-600 text-white border-none' };
     case 'cancelled': return { text: 'ยกเลิก', class: 'badge-error text-white' };
     default: return { text: status, class: 'badge-ghost' };
   }
@@ -248,7 +250,7 @@ onMounted(() => {
 
     <template v-else>
       <!-- 1. การ์ดสรุปตัวเลขสถิติ 4 ช่อง (KPI Cards) -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
         <!-- ยอดขายรวม -->
         <div class="bg-gradient-to-br from-emerald-500 to-teal-700 text-white p-4 sm:p-5 rounded-2xl shadow-md relative overflow-hidden">
           <div class="flex justify-between items-start">
@@ -431,7 +433,7 @@ onMounted(() => {
         </div>
 
         <div v-else class="overflow-x-auto">
-          <table class="table w-full text-xs sm:text-sm">
+          <table class="table w-full min-w-[620px] text-xs sm:text-sm">
             <thead>
               <tr class="bg-base-200 text-slate-800">
                 <th>ออเดอร์</th>
