@@ -15,6 +15,7 @@ const errorMessage = ref('');
 const selectedOrder = ref(null);
 const selectedSlipModal = ref(null);
 const isCancelling = ref(false);
+const isConfirming = ref(false);
 
 const fetchMyOrders = async () => {
   loading.value = true;
@@ -73,6 +74,48 @@ const cancelOrder = async (orderId) => {
   }
 };
 
+// ลูกค้ากดยืนยันว่าได้รับสินค้าแล้ว (เปลี่ยนจาก shipped -> completed)
+const confirmDelivery = async (orderId) => {
+  if (!confirm('ยืนยันว่าคุณได้รับสินค้าครบถ้วนและเรียบร้อยแล้วใช่หรือไม่?')) {
+    return;
+  }
+  isConfirming.value = true;
+  try {
+    let res;
+    try {
+      res = await axios.put(`${API_URL}/api/orders/${orderId}/confirm-delivery`, {}, {
+        headers: { Authorization: `Bearer ${authStore.token}` }
+      });
+    } catch (routeErr) {
+      if (routeErr.response?.status === 404) {
+        res = await axios.put(`${API_URL}/api/orders/${orderId}/status`, {
+          status: 'completed'
+        }, {
+          headers: { Authorization: `Bearer ${authStore.token}` }
+        });
+      } else {
+        throw routeErr;
+      }
+    }
+    alert(res.data?.message || 'ยืนยันการรับสินค้าเรียบร้อยแล้ว ขอบคุณที่อุดหนุนครับ!');
+    await fetchMyOrders();
+  } catch (error) {
+    console.error(error);
+    alert(error.response?.data?.message || 'ไม่สามารถยืนยันการรับสินค้าได้');
+  } finally {
+    isConfirming.value = false;
+  }
+};
+
+// คำนวณจำนวนวันที่เหลือสำหรับระบบปิดงานอัตโนมัติ (7 วันหลังจัดส่ง)
+const getAutoCompleteDaysLeft = (order) => {
+  const refDateStr = order?.updated_at || order?.created_at;
+  if (!refDateStr) return 7;
+  const diffMs = Date.now() - new Date(refDateStr).getTime();
+  const elapsedDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  return Math.max(0, 7 - elapsedDays);
+};
+
 // แปลงเวลาให้ตรงกับเวลาไทย (+8 ชม.)
 const formatThaiTime = (dateString) => {
   if (!dateString) return '-';
@@ -113,7 +156,9 @@ const getStatusBadge = (status) => {
   switch (status) {
     case 'pending': return { text: 'รอตรวจสอบ', class: 'badge-warning text-black' };
     case 'paid': return { text: 'กำลังจัดเตรียมสินค้า', class: 'badge-info text-black' };
-    case 'shipped': return { text: 'จัดส่งแล้ว', class: 'badge-success text-white' };
+    case 'shipped': return { text: 'จัดส่งแล้ว (รอรับสินค้า)', class: 'bg-sky-600 text-white border-none' };
+    case 'delivered':
+    case 'completed': return { text: 'สำเร็จ (ได้รับสินค้าแล้ว)', class: 'bg-emerald-600 text-white border-none' };
     case 'cancelled': return { text: 'ยกเลิกคำสั่งซื้อ', class: 'badge-error text-white' };
     default: return { text: status, class: 'badge-ghost' };
   }
@@ -329,15 +374,41 @@ onMounted(() => {
                   class="w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs font-bold shadow transition-all"
                   :class="getOrderStatusStep(selectedOrder.status) >= 4 ? 'bg-success text-white ring-4 ring-success/20' : 'bg-base-300 text-gray-400'"
                 >
-                  4
+                  {{ getOrderStatusStep(selectedOrder.status) >= 4 ? '✓' : '4' }}
                 </div>
-                <span class="text-[11px] sm:text-xs font-bold text-slate-900 mt-2">สำเร็จ</span>
-                <span class="text-[9px] sm:text-[10px] text-gray-400 leading-tight mt-0.5">
-                  {{ getEstimatedDeliveryDate(selectedOrder.created_at) }}
+                <span class="text-[11px] sm:text-xs font-bold text-slate-900 mt-2">
+                  {{ getOrderStatusStep(selectedOrder.status) >= 4 ? 'ได้รับสินค้าแล้ว' : 'สำเร็จ' }}
+                </span>
+                <span class="text-[9px] sm:text-[10px] leading-tight mt-0.5" :class="getOrderStatusStep(selectedOrder.status) >= 4 ? 'text-emerald-600 font-semibold' : 'text-gray-400'">
+                  {{ getOrderStatusStep(selectedOrder.status) >= 4 ? 'คำสั่งซื้อเสร็จสมบูรณ์' : getEstimatedDeliveryDate(selectedOrder.created_at) }}
                 </span>
               </div>
 
             </div>
+          </div>
+
+          <!-- แถบให้ลูกค้ากดยืนยันการรับสินค้า (แนวทางที่ 2: กดยืนยันเองได้ + ปิดอัตโนมัติใน 7 วัน) -->
+          <div 
+            v-if="selectedOrder.status === 'shipped'" 
+            class="bg-emerald-50/80 border border-emerald-200 p-4 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3"
+          >
+            <div>
+              <h4 class="font-bold text-sm text-emerald-900">พัสดุถูกจัดส่งเรียบร้อยแล้ว</h4>
+              <p class="text-xs text-emerald-700 mt-0.5">
+                หากคุณได้รับสินค้าและตรวจสอบครบถ้วนแล้ว สามารถกดปุ่มยืนยันการรับสินค้าได้ทันที
+                <span class="block sm:inline text-emerald-600/90 font-medium">
+                  (หรือระบบจะยืนยันให้อัตโนมัติภายใน {{ getAutoCompleteDaysLeft(selectedOrder) }} วัน)
+                </span>
+              </p>
+            </div>
+            <button 
+              @click="confirmDelivery(selectedOrder.id)"
+              :disabled="isConfirming"
+              class="btn-ctx-success px-4 py-2 rounded-xl text-xs sm:text-sm shrink-0 w-full sm:w-auto flex items-center justify-center gap-1.5"
+            >
+              <span v-if="isConfirming" class="loading loading-spinner loading-xs"></span>
+              <span>ฉันได้รับสินค้าแล้ว</span>
+            </button>
           </div>
 
           <!-- 2. ข้อมูลการจัดส่ง (ตามในภาพ) -->

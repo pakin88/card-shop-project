@@ -6,12 +6,12 @@ const storage = multer.memoryStorage();
 // กรองให้รับเฉพาะไฟล์รูปภาพ
 const fileFilter = (req, file, cb) => {
     // เช็คทั้งจาก mimetype และนามสกุลไฟล์เพื่อความปลอดภัยสูงสุด
-    const allowedMimeTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+    const allowedMimeTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
     
     if (allowedMimeTypes.includes(file.mimetype)) {
         cb(null, true);
     } else {
-        cb(new Error('รองรับเฉพาะไฟล์รูปภาพสกุล PNG, JPG หรือ JPEG เท่านั้น!'), false);
+        cb(new Error('รองรับเฉพาะไฟล์รูปภาพสกุล PNG, JPG, JPEG หรือ WEBP เท่านั้น!'), false);
     }
 };
 

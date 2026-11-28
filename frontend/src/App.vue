@@ -151,6 +151,39 @@ watch(() => route.query.category, () => {
 watch(() => route.path, () => {
   updateActivePill();
 });
+
+// ==========================================
+// อนิเมชั่นตะกร้าสินค้าลอยมุมซ้ายล่าง
+// ==========================================
+const isCartBouncing = ref(false);
+const showCartToast = ref(false);
+let cartBounceTimer = null;
+let cartToastTimer = null;
+
+const showFloatingCart = computed(() => {
+  if (authStore.isAdmin) return false;
+  if (route.path === '/cart' || route.path === '/checkout') return false;
+  return true;
+});
+
+watch(() => cartStore.totalItems, (newVal, oldVal) => {
+  if (newVal > (oldVal || 0)) {
+    isCartBouncing.value = false;
+    nextTick(() => {
+      isCartBouncing.value = true;
+    });
+    if (cartBounceTimer) clearTimeout(cartBounceTimer);
+    cartBounceTimer = setTimeout(() => {
+      isCartBouncing.value = false;
+    }, 700);
+
+    showCartToast.value = true;
+    if (cartToastTimer) clearTimeout(cartToastTimer);
+    cartToastTimer = setTimeout(() => {
+      showCartToast.value = false;
+    }, 2400);
+  }
+});
 </script>
 
 <template>
@@ -196,12 +229,18 @@ watch(() => route.path, () => {
           @click="isMobileMenuOpen = false"
           class="bg-slate-50 hover:bg-indigo-50 p-3 rounded-2xl border border-slate-200 hover:border-indigo-300 transition-all block"
         >
-          <div class="flex items-center justify-between">
-            <div class="min-w-0">
-              <p class="text-[11px] text-slate-400 mb-0.5">บัญชีที่เข้าสู่ระบบ (คลิกเพื่อแก้ไขโปรไฟล์)</p>
-              <p class="font-bold text-sm text-slate-800 truncate">{{ authStore.user?.username }}</p>
+          <div class="flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-full overflow-hidden bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shrink-0 border border-slate-200">
+                <img v-if="authStore.user?.profile_image || authStore.user?.avatar_url" :src="authStore.user.profile_image || authStore.user.avatar_url" alt="Avatar" class="w-full h-full object-cover" />
+                <span v-else>{{ (authStore.user?.username || 'U').charAt(0).toUpperCase() }}</span>
+              </div>
+              <div class="min-w-0">
+                <p class="text-[11px] text-slate-400 mb-0.5">คลิกเพื่อแก้ไขโปรไฟล์</p>
+                <p class="font-bold text-sm text-slate-800 truncate">{{ authStore.user?.username }}</p>
+              </div>
             </div>
-            <span class="text-xs font-semibold text-indigo-600 shrink-0 ml-2">โปรไฟล์</span>
+            <span class="text-xs font-semibold text-indigo-600 shrink-0">โปรไฟล์</span>
           </div>
         </router-link>
         <div v-else class="flex flex-col gap-2">
@@ -504,25 +543,8 @@ watch(() => route.path, () => {
             </nav>
           </div>
 
-          <!-- ฝั่งขวา: ตะกร้าสินค้า + ปุ่ม Action ที่เปลี่ยนสีตามบริบท -->
+          <!-- ฝั่งขวา: ปุ่ม Action ที่เปลี่ยนสีตามบริบท -->
           <div class="flex items-center gap-2 sm:gap-3">
-            <!-- ปุ่มตะกร้าสินค้า: ซ่อนถ้าเป็น Admin -->
-            <router-link 
-              v-if="!authStore.isAdmin" 
-              to="/cart" 
-              class="btn btn-ghost btn-circle btn-sm text-slate-700 border border-slate-200 bg-white hover:bg-primary hover:text-white hover:border-primary shadow-sm hover:shadow-md hover:shadow-primary/25 active:scale-95 transition-all duration-200 relative"
-              title="ตะกร้าสินค้า"
-            >
-              <div class="indicator">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                </svg>
-                <span v-if="cartStore.totalItems > 0" class="badge badge-xs badge-primary indicator-item text-white font-bold shadow-sm animate-pulse">
-                  {{ cartStore.totalItems }}
-                </span>
-              </div>
-            </router-link>
-
             <!-- เมนูผู้ใช้สำหรับจอคอมพิวเตอร์ (Context-Aware Hover) -->
             <div class="hidden lg:flex items-center gap-2">
               <template v-if="authStore.isLoggedIn">
@@ -563,9 +585,12 @@ watch(() => route.path, () => {
                 <router-link 
                   to="/profile"
                   title="จัดการโปรไฟล์และที่อยู่จัดส่ง"
-                  class="flex items-center gap-1.5 bg-slate-100 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 px-3 py-1.5 rounded-full transition-all group"
+                  class="flex items-center gap-2 bg-slate-100 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 pl-1.5 pr-3 py-1 rounded-full transition-all group"
                 >
-                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <div class="w-6 h-6 rounded-full overflow-hidden bg-indigo-600 text-white flex items-center justify-center text-[11px] font-bold shrink-0 relative">
+                    <img v-if="authStore.user?.profile_image || authStore.user?.avatar_url" :src="authStore.user.profile_image || authStore.user.avatar_url" alt="Avatar" class="w-full h-full object-cover" />
+                    <span v-else>{{ (authStore.user?.username || 'U').charAt(0).toUpperCase() }}</span>
+                  </div>
                   <span class="text-xs font-semibold text-slate-700 group-hover:text-indigo-700">
                     {{ authStore.user?.username }}
                   </span>
@@ -666,5 +691,69 @@ watch(() => route.path, () => {
         © {{ new Date().getFullYear() }} Vanguard Shop Project. All rights reserved.
       </div>
     </footer>
+
+    <!-- ปุ่มตะกร้าสินค้าลอยมุมซ้ายล่างจอ (Floating Action Button + Animation) -->
+    <div 
+      v-if="showFloatingCart"
+      class="fixed bottom-5 left-5 sm:bottom-7 sm:left-7 z-40 flex items-center gap-3 pointer-events-none"
+    >
+      <router-link
+        to="/cart"
+        aria-label="เปิดตะกร้าสินค้า"
+        class="pointer-events-auto relative group flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-indigo-600 to-primary text-white shadow-xl shadow-indigo-500/30 border-2 border-white/80 hover:scale-110 hover:shadow-2xl hover:shadow-indigo-500/45 active:scale-95 transition-all duration-300"
+        :class="{ 'animate-cart-pop': isCartBouncing }"
+      >
+        <!-- วงคลื่น Ripple เมื่อมีการเพิ่มสินค้า -->
+        <span 
+          v-if="isCartBouncing" 
+          class="absolute inset-0 rounded-full bg-indigo-500 animate-cart-ring pointer-events-none"
+        ></span>
+
+        <!-- ไอคอนตะกร้า -->
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 sm:h-7 sm:w-7 relative z-10 transition-transform duration-300 group-hover:-rotate-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+        </svg>
+
+        <!-- Badge จำนวนสินค้า -->
+        <span 
+          v-if="cartStore.totalItems > 0"
+          class="absolute -top-1 -right-1 min-w-[24px] h-6 px-1.5 rounded-full bg-rose-500 text-white text-xs font-extrabold flex items-center justify-center border-2 border-white shadow-md z-20 transition-transform duration-200 group-hover:scale-110"
+        >
+          {{ cartStore.totalItems }}
+        </span>
+
+        <!-- แถบข้อความลอยเมื่อ Hover (Desktop) -->
+        <div 
+          v-if="!showCartToast"
+          class="hidden sm:flex items-center gap-2 absolute left-full ml-3 px-3.5 py-2 rounded-full bg-slate-900/95 text-white text-xs font-semibold whitespace-nowrap shadow-lg opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 pointer-events-none"
+        >
+          <span>ตะกร้าสินค้า</span>
+          <span v-if="cartStore.totalItems > 0" class="text-indigo-300 font-bold">
+            ({{ cartStore.totalItems }} ชิ้น • ฿{{ cartStore.totalPrice.toLocaleString() }})
+          </span>
+        </div>
+      </router-link>
+
+      <!-- แถบแจ้งเตือนเด้งอัตโนมัติเมื่อกดเพิ่มสินค้าลงตะกร้า -->
+      <transition
+        enter-active-class="transition-all duration-300 ease-out"
+        enter-from-class="opacity-0 -translate-x-3 scale-95"
+        enter-to-class="opacity-100 translate-x-0 scale-100"
+        leave-active-class="transition-all duration-200 ease-in"
+        leave-from-class="opacity-100 translate-x-0 scale-100"
+        leave-to-class="opacity-0 -translate-x-2 scale-95"
+      >
+        <router-link
+          v-if="showCartToast"
+          to="/cart"
+          class="pointer-events-auto flex items-center gap-2.5 bg-white/95 backdrop-blur-md border border-indigo-200 text-slate-800 px-4 py-2.5 rounded-full shadow-xl text-xs sm:text-sm font-semibold hover:border-indigo-400 transition-colors"
+        >
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+          <span>เพิ่มลงตะกร้าแล้ว</span>
+          <span class="text-indigo-700 font-extrabold">฿{{ cartStore.totalPrice.toLocaleString() }}</span>
+          <span class="text-[11px] text-indigo-600 underline ml-1">ดูตะกร้า</span>
+        </router-link>
+      </transition>
+    </div>
   </div>
 </template>

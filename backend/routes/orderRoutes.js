@@ -13,6 +13,9 @@ router.get('/my-orders', verifyToken, orderController.getMyOrders);
 // ลูกค้ายกเลิกคำสั่งซื้อของตนเอง
 router.put('/:id/cancel', verifyToken, orderController.cancelMyOrder);
 
+// ลูกค้ายืนยันว่าได้รับสินค้าแล้ว (เปลี่ยนจาก shipped -> completed)
+router.put('/:id/confirm-delivery', verifyToken, orderController.confirmDelivery);
+
 // สำหรับ Admin จัดการออเดอร์ทั้งหมด, อัปเดตสถานะ และลบออเดอร์
 router.get('/', orderController.getAllOrders);
 router.put('/:id/status', orderController.updateOrderStatus);

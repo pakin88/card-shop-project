@@ -46,6 +46,7 @@ const tabCounts = computed(() => {
     return {
         to_ship: orders.value.filter(o => o.saved_status === 'pending' || o.saved_status === 'paid').length,
         shipped: orders.value.filter(o => o.saved_status === 'shipped').length,
+        completed: orders.value.filter(o => o.saved_status === 'completed' || o.saved_status === 'delivered').length,
         cancelled: orders.value.filter(o => o.saved_status === 'cancelled').length,
         all: orders.value.length
     };
@@ -57,6 +58,9 @@ const filteredOrders = computed(() => {
     }
     if (activeTab.value === 'shipped') {
         return orders.value.filter(o => o.saved_status === 'shipped');
+    }
+    if (activeTab.value === 'completed') {
+        return orders.value.filter(o => o.saved_status === 'completed' || o.saved_status === 'delivered');
     }
     if (activeTab.value === 'cancelled') {
         return orders.value.filter(o => o.saved_status === 'cancelled');
@@ -146,29 +150,36 @@ onMounted(() => {
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 mb-6 border-b border-base-300 pb-4">
             <button 
                 @click="activeTab = 'to_ship'" 
-                class="btn btn-xs sm:btn-sm"
-                :class="activeTab === 'to_ship' ? 'btn-primary text-black' : 'btn-ghost bg-base-100'"
+                class="btn btn-xs sm:btn-sm rounded-xl"
+                :class="activeTab === 'to_ship' ? 'bg-indigo-600 text-white border-indigo-600' : 'btn-ctx-primary'"
             >
                 ที่ต้องจัดส่ง ({{ tabCounts.to_ship }})
             </button>
             <button 
                 @click="activeTab = 'shipped'" 
-                class="btn btn-xs sm:btn-sm"
-                :class="activeTab === 'shipped' ? 'btn-success text-black' : 'btn-ghost bg-base-100'"
+                class="btn btn-xs sm:btn-sm rounded-xl"
+                :class="activeTab === 'shipped' ? 'bg-sky-600 text-white border-sky-600' : 'btn-ctx-info'"
             >
                 จัดส่งแล้ว ({{ tabCounts.shipped }})
             </button>
             <button 
+                @click="activeTab = 'completed'" 
+                class="btn btn-xs sm:btn-sm rounded-xl"
+                :class="activeTab === 'completed' ? 'bg-emerald-600 text-white border-emerald-600' : 'btn-ctx-success'"
+            >
+                สำเร็จ / รับของแล้ว ({{ tabCounts.completed }})
+            </button>
+            <button 
                 @click="activeTab = 'cancelled'" 
-                class="btn btn-xs sm:btn-sm"
-                :class="activeTab === 'cancelled' ? 'btn-error text-black' : 'btn-ghost bg-base-100'"
+                class="btn btn-xs sm:btn-sm rounded-xl"
+                :class="activeTab === 'cancelled' ? 'bg-rose-600 text-white border-rose-600' : 'btn-ctx-danger'"
             >
                 ยกเลิกแล้ว ({{ tabCounts.cancelled }})
             </button>
             <button 
                 @click="activeTab = 'all'" 
-                class="btn btn-xs sm:btn-sm"
-                :class="activeTab === 'all' ? 'btn-neutral text-black' : 'btn-ghost bg-base-100'"
+                class="btn btn-xs sm:btn-sm rounded-xl"
+                :class="activeTab === 'all' ? 'bg-slate-900 text-white border-slate-900' : 'btn-ctx-neutral'"
             >
                 ทั้งหมด ({{ tabCounts.all }})
             </button>
@@ -196,7 +207,8 @@ onMounted(() => {
                             <h2 class="card-title text-base sm:text-lg flex-wrap">
                                 ออเดอร์ #{{ order.id }}
                                 <span class="badge badge-primary badge-sm sm:badge-md">{{ order.payment_method.toUpperCase() }}</span>
-                                <span v-if="order.saved_status === 'shipped'" class="badge badge-success badge-sm sm:badge-md text-white">จัดส่งแล้ว</span>
+                                <span v-if="order.saved_status === 'shipped'" class="badge badge-info badge-sm sm:badge-md text-slate-900 font-semibold">จัดส่งแล้ว</span>
+                                <span v-else-if="order.saved_status === 'completed' || order.saved_status === 'delivered'" class="badge bg-emerald-600 border-none badge-sm sm:badge-md text-white font-semibold">สำเร็จ / รับสินค้าแล้ว</span>
                                 <span v-else-if="order.saved_status === 'cancelled'" class="badge badge-error badge-sm sm:badge-md text-white">ยกเลิกแล้ว</span>
                             </h2>
                             <p class="text-xs sm:text-sm text-gray-400 mt-1">
@@ -256,6 +268,7 @@ onMounted(() => {
                                 <option value="pending">รอตรวจสอบ (Pending)</option>
                                 <option value="paid">ชำระเงินแล้ว (Paid)</option>
                                 <option value="shipped">จัดส่งแล้ว (Shipped)</option>
+                                <option value="completed">สำเร็จ / ได้รับสินค้าแล้ว (Completed)</option>
                                 <option value="cancelled">ยกเลิก (Cancelled)</option>
                             </select>
                         </div>

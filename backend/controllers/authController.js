@@ -2,18 +2,6 @@ const db = require('../config/db');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
-// ตรวจสอบและเพิ่มคอลัมน์ address ในตาราง users หากยังไม่มี
-let addressColumnChecked = false;
-async function ensureAddressColumn() {
-    if (addressColumnChecked) return;
-    try {
-        await db.query('ALTER TABLE users ADD COLUMN address TEXT NULL');
-    } catch (err) {
-        // ข้ามหากมีคอลัมน์นี้อยู่แล้ว (ER_DUP_FIELDNAME)
-    }
-    addressColumnChecked = true;
-}
-
 // ฟังก์ชันสมัครสมาชิก
 exports.register = async (req, res) => {
     try {
@@ -50,7 +38,6 @@ exports.register = async (req, res) => {
 // ฟังก์ชันเข้าสู่ระบบ
 exports.login = async (req, res) => {
     try {
-        await ensureAddressColumn();
         const { email, password } = req.body;
 
         // ค้นหา user จากอีเมล
@@ -85,6 +72,7 @@ exports.login = async (req, res) => {
                 full_name: user.full_name || '',
                 phone: user.phone || '',
                 address: user.address || '',
+                profile_image: user.profile_image || '',
                 role: user.role
             }
         });
@@ -98,9 +86,8 @@ exports.login = async (req, res) => {
 // ดึงข้อมูลโปรไฟล์ผู้ใช้ที่ล็อกอินอยู่
 exports.getProfile = async (req, res) => {
     try {
-        await ensureAddressColumn();
         const [users] = await db.query(
-            'SELECT id, username, email, full_name, phone, address, role FROM users WHERE id = ?',
+            'SELECT id, username, email, full_name, phone, address, profile_image, role FROM users WHERE id = ?',
             [req.user.id]
         );
         if (users.length === 0) {
@@ -109,23 +96,37 @@ exports.getProfile = async (req, res) => {
         res.json({ user: users[0] });
     } catch (error) {
         console.error(error);
-        res.status(500).json({ message: 'เกิดข้อผิดพลาดในการดึงข้อมูลโปรไฟล์' });
+        res.status(500).json({ message: 'เกิดข้อผิดพลาดในการดึงข้อมูลโปรไฟล์: ' + error.message });
     }
 };
 
-// อัปเดตข้อมูลโปรไฟล์ผู้ใช้ (ชื่อ-นามสกุล, เบอร์โทร, ที่อยู่จัดส่ง)
+// อัปเดตข้อมูลโปรไฟล์ผู้ใช้ (ชื่อ-นามสกุล, เบอร์โทร, ที่อยู่จัดส่ง, รูปโปรไฟล์)
 exports.updateProfile = async (req, res) => {
     try {
-        await ensureAddressColumn();
-        const { full_name, phone, address } = req.body;
+        const { full_name, phone, address, profile_image: bodyProfileImage } = req.body;
 
-        await db.query(
-            'UPDATE users SET full_name = ?, phone = ?, address = ? WHERE id = ?',
-            [full_name || '', phone || '', address || '', req.user.id]
-        );
+        let newProfileImage = null;
+        if (req.file) {
+            const base64Image = req.file.buffer.toString('base64');
+            newProfileImage = `data:${req.file.mimetype};base64,${base64Image}`;
+        } else if (typeof bodyProfileImage === 'string' && bodyProfileImage.startsWith('data:image')) {
+            newProfileImage = bodyProfileImage;
+        }
+
+        if (newProfileImage) {
+            await db.query(
+                'UPDATE users SET full_name = ?, phone = ?, address = ?, profile_image = ? WHERE id = ?',
+                [full_name || '', phone || '', address || '', newProfileImage, req.user.id]
+            );
+        } else {
+            await db.query(
+                'UPDATE users SET full_name = ?, phone = ?, address = ? WHERE id = ?',
+                [full_name || '', phone || '', address || '', req.user.id]
+            );
+        }
 
         const [users] = await db.query(
-            'SELECT id, username, email, full_name, phone, address, role FROM users WHERE id = ?',
+            'SELECT id, username, email, full_name, phone, address, profile_image, role FROM users WHERE id = ?',
             [req.user.id]
         );
 
@@ -134,7 +135,7 @@ exports.updateProfile = async (req, res) => {
             user: users[0]
         });
     } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: 'เกิดข้อผิดพลาดในการอัปเดตโปรไฟล์' });
+        console.error('Update Profile Error:', error);
+        res.status(500).json({ message: 'เกิดข้อผิดพลาดในการอัปเดตโปรไฟล์: ' + error.message });
     }
 };
