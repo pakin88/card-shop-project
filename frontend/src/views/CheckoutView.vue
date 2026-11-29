@@ -490,7 +490,7 @@ const submitOrder = async () => {
               <div>
                 <p class="text-xs text-slate-500 font-medium">ธนาคารกสิกรไทย (KBANK)</p>
                 <p class="font-extrabold text-base text-slate-900 tracking-wider">123-4-56789-0</p>
-                <p class="text-xs text-slate-600">ชื่อบัญชี: บจก. แวนการ์ด ช็อป ไทยแลนด์</p>
+                <p class="text-xs text-slate-600">ชื่อบัญชี: ร้าน FB&Toy</p>
               </div>
               <button @click="copyAccountNumber('1234567890')" class="btn-ctx-info px-3 py-1.5 rounded-lg text-xs shrink-0">
                 คัดลอกเลขบัญชี
@@ -501,7 +501,7 @@ const submitOrder = async () => {
               <div>
                 <p class="text-xs text-slate-500 font-medium">ธนาคารไทยพาณิชย์ (SCB)</p>
                 <p class="font-extrabold text-base text-slate-900 tracking-wider">987-6-54321-0</p>
-                <p class="text-xs text-slate-600">ชื่อบัญชี: บจก. แวนการ์ด ช็อป ไทยแลนด์</p>
+                <p class="text-xs text-slate-600">ชื่อบัญชี: ร้าน FB&Toy</p>
               </div>
               <button @click="copyAccountNumber('9876543210')" class="btn-ctx-info px-3 py-1.5 rounded-lg text-xs shrink-0">
                 คัดลอกเลขบัญชี

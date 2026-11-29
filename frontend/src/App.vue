@@ -4,6 +4,7 @@ import { useAuthStore } from './stores/auth';
 import { useCartStore } from './stores/cart';
 import { useCardGamesStore } from './stores/cardGames';
 import { useRouter, useRoute } from 'vue-router';
+import shopLogo from './assets/fbtoy-logo.jpg';
 
 const authStore = useAuthStore();
 const cartStore = useCartStore();
@@ -205,14 +206,11 @@ watch(() => cartStore.totalItems, (newVal, oldVal) => {
       <!-- หัวเมนู -->
       <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-primary to-indigo-600 flex items-center justify-center text-white shadow-sm">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="2" />
-              <path d="m9 9 6 6" />
-              <path d="m15 9-6 6" />
-            </svg>
+          <img :src="shopLogo" alt="FB&Toy Logo" class="w-9 h-9 rounded-xl object-cover border border-slate-200 shadow-sm bg-white" />
+          <div class="flex flex-col">
+            <span class="font-extrabold text-base tracking-tight text-slate-900 leading-tight">FB&Toy</span>
+            <span class="text-[10px] text-slate-400 font-medium">Trading Card Game</span>
           </div>
-          <span class="font-bold text-base tracking-tight text-slate-900">Vanguard Shop</span>
         </div>
         <button @click="isMobileMenuOpen = false" class="btn btn-ghost btn-xs btn-circle text-slate-400 hover:text-slate-800">
           ✕
@@ -407,22 +405,20 @@ watch(() => cartStore.totalItems, (newVal, oldVal) => {
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16">
           
-          <!-- ฝั่งซ้าย: โลโก้แบรนด์สไตล์ ToDesktop (Icon Squircle + Typography) -->
+          <!-- ฝั่งซ้าย: โลโก้ร้าน FB&Toy -->
           <div class="flex items-center gap-6">
             <button @click="goHome" class="flex items-center gap-2.5 group text-left focus:outline-none">
-              <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-primary to-indigo-600 flex items-center justify-center text-white shadow-md shadow-primary/20 group-hover:scale-105 transition-transform">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="3" width="18" height="18" rx="2" />
-                  <path d="m9 9 6 6" />
-                  <path d="m15 9-6 6" />
-                </svg>
-              </div>
+              <img 
+                :src="shopLogo" 
+                alt="FB&Toy Logo" 
+                class="w-10 h-10 rounded-xl object-cover border border-slate-200 shadow-sm bg-white group-hover:scale-105 transition-transform"
+              />
               <div class="flex flex-col">
                 <span class="font-extrabold text-base sm:text-lg tracking-tight text-slate-900 group-hover:text-primary transition-colors flex items-center gap-1">
-                  Vanguard Shop
+                  FB&Toy
                   <span class="inline-block w-1.5 h-1.5 rounded-full bg-primary"></span>
                 </span>
-                <span class="text-[10px] text-slate-400 -mt-1 font-medium tracking-wide">Card Trading & More</span>
+                <span class="text-[10px] text-slate-500 -mt-1 font-medium tracking-wide">Trading Card Game • อุบลราชธานี</span>
               </div>
             </button>
 
@@ -680,13 +676,19 @@ watch(() => cartStore.totalItems, (newVal, oldVal) => {
       <router-view />
     </main>
 
-    <!-- Footer ด้านล่างสำหรับติดต่อเพจร้าน -->
+    <!-- Footer ด้านล่างสำหรับข้อมูลร้าน FB&Toy -->
     <footer class="bg-base-300 text-base-content border-t border-base-100 mt-12 md:mt-16">
-      <div class="max-w-7xl mx-auto px-4 md:px-6 py-8 md:py-10 grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+      <div class="max-w-7xl mx-auto px-4 md:px-6 py-8 md:py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
         <div>
-          <h3 class="text-lg md:text-xl font-extrabold text-primary mb-2 md:mb-3">Vanguard Shop</h3>
+          <div class="flex items-center gap-2.5 mb-3">
+            <img :src="shopLogo" alt="FB&Toy Logo" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shadow-sm bg-white shrink-0" />
+            <div>
+              <h3 class="text-lg md:text-xl font-extrabold text-primary leading-tight">FB&Toy</h3>
+              <p class="text-[11px] font-semibold text-slate-500">Trading Card Game</p>
+            </div>
+          </div>
           <p class="text-xs md:text-sm text-slate-600 leading-relaxed">
-            ศูนย์รวมสินค้าการ์ดไฟท์ แวนการ์ด ทั้งการ์ดแยกใบ บ็อกซ์บูสเตอร์ เด็คพร้อมเล่น และอุปกรณ์เสริม ครบทุก Format (D ไทย / D ญี่ปุ่น / Premium) การันตีของแท้ แพ็คกันกระแทกอย่างดีทุกออเดอร์
+            ร้านการ์ด จ.อุบลราชธานี Official ของทาง Kidz And Kitz ศูนย์รวมการ์ดไฟท์ แวนการ์ด และการ์ดเกมครบวงจร การันตีของแท้ แพ็คกันกระแทกอย่างดีทุกออเดอร์
           </p>
         </div>
 
@@ -700,28 +702,46 @@ watch(() => cartStore.totalItems, (newVal, oldVal) => {
         </div>
 
         <div>
-          <h4 class="font-bold text-sm md:text-base mb-2 md:mb-3 text-slate-800">ติดต่อเพจร้าน / สอบถาม</h4>
-          <ul class="space-y-2 text-xs md:text-sm text-slate-700">
+          <h4 class="font-bold text-sm md:text-base mb-2 md:mb-3 text-slate-800">วันและเวลาเปิดบริการ</h4>
+          <ul class="space-y-2 text-xs md:text-sm text-slate-600">
+            <li class="bg-white/70 px-3 py-2 rounded-xl border border-slate-200/80">
+              <p class="font-semibold text-slate-800">จันทร์ - ศุกร์</p>
+              <p class="text-slate-600">13.00 น. - 22.00 น.</p>
+            </li>
+            <li class="bg-white/70 px-3 py-2 rounded-xl border border-slate-200/80">
+              <p class="font-semibold text-slate-800">เสาร์ - อาทิตย์ และวันหยุดพิเศษ</p>
+              <p class="text-slate-600">12.00 น. - 22.00 น.</p>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-sm md:text-base mb-2 md:mb-3 text-slate-800">ติดต่อร้าน FB&Toy</h4>
+          <ul class="space-y-2.5 text-xs md:text-sm text-slate-700">
             <li class="flex items-center gap-2">
-              <span class="badge badge-primary badge-sm text-white">FB</span>
-              <a href="https://facebook.com" target="_blank" class="hover:text-primary underline truncate">
-                Facebook: Vanguard Card Shop Thailand
+              <span class="badge badge-primary badge-sm text-white shrink-0">FB</span>
+              <a href="https://www.facebook.com/FBandToy?locale=th_TH" target="_blank" rel="noopener noreferrer" class="hover:text-primary underline truncate">
+                Facebook: FB&Toy
               </a>
             </li>
             <li class="flex items-center gap-2">
-              <span class="badge badge-success badge-sm text-white">LINE</span>
-              <span>Line Official: @vanguardshop</span>
+              <span class="badge badge-info badge-sm text-slate-900 shrink-0">Email</span>
+              <a href="mailto:supaponsawasdipan@gmail.com" class="hover:text-primary underline truncate">
+                supaponsawasdipan@gmail.com
+              </a>
             </li>
             <li class="flex items-center gap-2">
-              <span class="badge badge-neutral badge-sm">โทร</span>
-              <span>08X-XXX-XXXX (10:00 - 22:00 น.)</span>
+              <span class="badge badge-neutral badge-sm shrink-0">โทร</span>
+              <a href="tel:0804426810" class="hover:text-primary font-semibold">
+                080-442-6810
+              </a>
             </li>
           </ul>
         </div>
       </div>
 
       <div class="bg-base-100 py-4 text-center text-xs text-slate-500 border-t border-base-200 px-4">
-        © {{ new Date().getFullYear() }} Vanguard Shop Project. All rights reserved.
+        © {{ new Date().getFullYear() }} FB&Toy Trading Card Game (Ubon Ratchathani). All rights reserved.
       </div>
     </footer>
 

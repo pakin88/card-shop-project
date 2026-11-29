@@ -18,17 +18,17 @@ const API_URL = 'https://card-shop-project.onrender.com';
 const banners = [
   {
     id: 1,
-    title: 'CARDFIGHT!! VANGUARD OFFICIAL SHOP',
-    subtitle: 'แหล่งรวมสินค้าแวนการ์ดครบวงจร ทั้งการ์ดแยกใบ บ็อกซ์บูสเตอร์ เด็คพร้อมเล่น และอุปกรณ์เสริม ครบทุก Format',
-    badge: 'Vanguard Official Shop',
+    title: 'FB&TOY TRADING CARD GAME',
+    subtitle: 'ร้านการ์ด จ.อุบลราชธานี Official ของทาง Kidz And Kitz ครบเครื่องทั้งการ์ดแยกใบ บ็อกซ์บูสเตอร์ เด็คพร้อมเล่น และอุปกรณ์เสริม',
+    badge: 'Kidz And Kitz Official • จ.อุบลราชธานี',
     image: 'https://i.redd.it/4dxrl7dpjfgd1.jpg',
     btnText: 'เลือกดูสินค้าล่าสุด',
     highlight: 'D ไทย / D JP / Premium'
   },
   {
     id: 2,
-    title: 'CARDFIGHT!! VANGUARD OFFICIAL SHOP',
-    subtitle: 'แหล่งรวมสินค้าแวนการ์ดครบวงจร ทั้งการ์ดแยกใบ บ็อกซ์บูสเตอร์ เด็คพร้อมเล่น และอุปกรณ์เสริม ครบทุก Format',
+    title: 'FB&TOY OFFICIAL CARD SHOP',
+    subtitle: 'แหล่งรวมสินค้าแวนการ์ดและการ์ดเกมครบวงจร ทั้งการ์ดแยกใบ บ็อกซ์บูสเตอร์ เด็คพร้อมเล่น ครบทุก Format',
     badge: 'New Arrival & Rate JP',
     image: 'https://i.redd.it/dqhgb0wpjfgd1.jpg',
     btnText: 'เลือกซื้อการ์ด',
@@ -36,8 +36,8 @@ const banners = [
   },
   {
     id: 3,
-    title: 'CARDFIGHT!! VANGUARD OFFICIAL SHOP',
-    subtitle: 'แหล่งรวมสินค้าแวนการ์ด ทั้งการ์ดแยกใบ บ็อกซ์บูสเตอร์ เด็คพร้อมเล่น และอุปกรณ์เสริม ครบทุก Format',
+    title: 'FB&TOY UBONS OFFICIAL',
+    subtitle: 'รับประกันสินค้าลิขสิทธิ์แท้ แพ็คกันกระแทกอย่างดี พร้อมบริการหน้าร้าน จ.อุบลราชธานี และจัดส่งทั่วไทย',
     badge: 'จัดส่งด่วน ทั่วไทย',
     image: 'https://images4.alphacoders.com/915/thumb-1920-915490.jpg',
     btnText: 'ช้อปเลยตอนนี้',
